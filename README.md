@@ -1,8 +1,8 @@
-# BisqueBook
+# The Mudroom
 
-A shared log of pottery projects: every glaze layer and firing, with photos, so potters can see what others made with the glazes and clay they already have.
+The Mudroom is 4 Pottery's community space, at mudroom.4pottery.ca: a shared log of pottery projects (every glaze layer and firing, with photos) so potters can see what others made with the glazes and clay they already have.
 
-The product spec lives in the "BisqueBook — V1 Product Spec" doc.
+The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 
 ## Status
 
@@ -12,7 +12,9 @@ The product spec lives in the "BisqueBook — V1 Product Spec" doc.
 - Sign up / sign in with email and password; Google and Apple sign-in ready to switch on
 - Username picked at sign-up (or on a welcome step after Google/Apple sign-in)
 - Password reset by email
-- Settings: profile photo (location data stripped), username, display name, bio, temperature unit, usual cone, atmosphere and kiln type
+- Settings: profile photo (location data stripped), username, display name, bio
+- Home page: welcome, member count, recent members, gallery placeholder; How it works page
+- 4 Pottery branding: logo, colours and fonts from 4pottery.ca
 - Public profile pages at `/u/<username>`
 
 Next: milestone 2, the glaze and clay catalog and collections.
@@ -42,7 +44,7 @@ Open http://localhost:3000. Emails sent locally (confirmation, password reset) a
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Apply the database setup in `supabase/migrations/`: either run `npx supabase link` then `npx supabase db push`, or paste each file into the SQL editor in order.
-3. **Authentication → URL Configuration**: set Site URL to your live address (e.g. `https://bisquebook.vercel.app`) and add `https://<your address>/**` to Redirect URLs.
+3. **Authentication → URL Configuration**: set Site URL to your live address (e.g. `https://mudroom.4pottery.ca`) and add `https://<your address>/**` to Redirect URLs.
 4. **Project Settings → API**: copy the project URL and the publishable (or anon) key.
 
 ### 2. Vercel (hosting)

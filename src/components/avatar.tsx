@@ -24,7 +24,7 @@ export function Avatar({ url, name, size = 40 }: AvatarProps) {
     <span
       aria-hidden
       style={{ ...style, fontSize: size * 0.42 }}
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-clay-soft font-display font-semibold text-clay-dark"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-display font-semibold text-brand-dark"
     >
       {(name.trim()[0] ?? "?").toUpperCase()}
     </span>

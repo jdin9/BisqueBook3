@@ -21,8 +21,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       subtitle="Sign in to log projects and manage your collections."
       footer={
         <>
-          New to BisqueBook?{" "}
-          <Link href="/sign-up" className="font-medium text-clay hover:underline">
+          New to the Mudroom?{" "}
+          <Link href="/sign-up" className="font-medium text-brand hover:underline">
             Sign up free
           </Link>
         </>

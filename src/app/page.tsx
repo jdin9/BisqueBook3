@@ -1,57 +1,79 @@
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
-
-const STEPS = [
-  {
-    title: "Log every layer",
-    body: "Photo, glaze, how many coats or seconds dipped, and where it went. Underglaze on greenware counts too.",
-  },
-  {
-    title: "Record every firing",
-    body: "Bisque or glaze, cone, atmosphere and how it came out: great, ran, crawled or crazed.",
-  },
-  {
-    title: "Find what you can make",
-    body: "Filter everyone's finished pieces down to the glazes in your collections and your clay body.",
-  },
-];
+import { getCommunitySnapshot } from "@/lib/community";
+import { Avatar } from "@/components/avatar";
 
 export default async function Home() {
-  const profile = await getCurrentProfile();
+  const [profile, { memberCount, recentMembers }] = await Promise.all([
+    getCurrentProfile(),
+    getCommunitySnapshot(),
+  ]);
 
   return (
     <div className="space-y-12">
-      <section className="pt-6 text-center sm:pt-12">
-        <h1 className="mx-auto max-w-2xl font-display text-4xl font-semibold leading-tight sm:text-5xl">
-          {profile
-            ? `Welcome, ${profile.display_name ?? profile.username}.`
-            : "Every glaze combination, layer by layer."}
+      {/* Welcome */}
+      <section className="pt-4 text-center sm:pt-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-hover">4 Pottery</p>
+        <h1 className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl">
+          Welcome to the Mudroom
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted">
-          {profile
-            ? "Your project log and the glaze catalogue are being built next. Set up your profile while you wait."
-            : "BisqueBook is a shared log of pottery projects. See what other potters made with the glazes you already have."}
+          Where potters share what they make, glaze layer by glaze layer. Come see what others did
+          with the glazes you have.
         </p>
-        <div className="mt-8 flex justify-center gap-3">
+
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
           {profile ? (
-            <Link href="/settings" className="btn-primary">Set up your profile</Link>
+            <Link href={`/u/${profile.username}`} className="btn-primary">Your profile</Link>
           ) : (
-            <>
-              <Link href="/sign-up" className="btn-primary">Sign up free</Link>
-              <Link href="/sign-in" className="btn-secondary">Sign in</Link>
-            </>
+            <Link href="/sign-up" className="btn-primary">Get started, it&apos;s free</Link>
           )}
+          <Link href="/how-it-works" className="btn-secondary">How it works</Link>
         </div>
+
+        {memberCount > 0 && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <div className="flex -space-x-2">
+              {recentMembers.map((m) => (
+                <Link key={m.username} href={`/u/${m.username}`} title={m.display_name ?? m.username}
+                  className="rounded-full ring-2 ring-background">
+                  <Avatar url={m.avatar_url} name={m.display_name ?? m.username} size={36} />
+                </Link>
+              ))}
+            </div>
+            <p className="text-sm text-muted">
+              <span className="font-semibold text-foreground">{memberCount.toLocaleString()}</span>{" "}
+              {memberCount === 1 ? "potter" : "potters"} and counting
+            </p>
+          </div>
+        )}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        {STEPS.map((step, i) => (
-          <div key={step.title} className="card">
-            <span className="font-display text-2xl font-semibold text-clay">{i + 1}</span>
-            <h2 className="mt-2 font-semibold">{step.title}</h2>
-            <p className="mt-1 text-sm text-muted">{step.body}</p>
+      {/* The gallery */}
+      <section>
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-2xl font-bold">Fresh from the kiln</h2>
+        </div>
+
+        <div className="relative mt-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden>
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className={`aspect-square rounded-2xl bg-brand-soft/70 ${i >= 4 ? "hidden sm:block" : ""}`} />
+            ))}
           </div>
-        ))}
+          <div className="absolute inset-0 flex items-center justify-center p-4">
+            <div className="max-w-sm rounded-2xl bg-surface/95 p-6 text-center shadow-sm ring-1 ring-line">
+              <p className="font-display text-lg font-bold">The shelves are empty, for now</p>
+              <p className="mt-1 text-sm text-muted">
+                Logging your pieces opens soon. Join now and yours can be among the first pots in
+                the Mudroom.
+              </p>
+              {!profile && (
+                <Link href="/sign-up" className="btn-primary mt-4 text-sm">Save my spot</Link>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   );

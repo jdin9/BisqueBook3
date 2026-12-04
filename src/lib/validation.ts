@@ -23,10 +23,3 @@ export function safeNextPath(value: unknown, fallback = "/"): string {
   }
   return fallback;
 }
-
-/** Cone values offered in pickers, coolest to hottest. */
-export const CONES = [
-  "022", "019", "018", "017", "016", "015", "014", "013", "012", "011", "010",
-  "09", "08", "07", "06", "05", "04", "03", "02", "01",
-  "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
-] as const;

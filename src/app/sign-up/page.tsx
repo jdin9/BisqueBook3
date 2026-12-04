@@ -13,12 +13,12 @@ export default async function SignUpPage() {
 
   return (
     <AuthCard
-      title="Join BisqueBook"
-      subtitle="Free. Log your pieces and see what others made with your glazes."
+      title="Join the Mudroom"
+      subtitle="Free. Share your pieces and see what others made with your glazes."
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/sign-in" className="font-medium text-clay hover:underline">
+          <Link href="/sign-in" className="font-medium text-brand hover:underline">
             Sign in
           </Link>
         </>

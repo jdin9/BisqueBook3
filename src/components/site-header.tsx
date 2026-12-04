@@ -1,23 +1,28 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { Avatar } from "@/components/avatar";
-import { Logo } from "@/components/logo";
+import logo from "../../public/brand/4pottery-logo.png";
 
 export async function SiteHeader() {
   const profile = await getCurrentProfile();
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-background/90 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2" aria-label="BisqueBook home">
-          <Logo className="h-8 w-8" />
-          <span className="font-display text-xl font-semibold tracking-tight">BisqueBook</span>
+    <header className="sticky top-0 z-10 bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 whitespace-nowrap px-3 py-2.5 sm:gap-3 sm:px-6">
+        <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="The Mudroom home">
+          <Image src={logo} alt="4 Pottery" priority className="h-8 w-auto sm:h-10" />
+          <span className="hidden h-7 w-px bg-white/30 sm:block" aria-hidden />
+          <span className="font-display text-base font-bold tracking-tight sm:text-xl">The Mudroom</span>
         </Link>
 
-        <nav className="flex items-center gap-3 text-sm">
+        <nav className="flex shrink-0 items-center gap-2.5 text-sm sm:gap-4">
+          <Link href="/how-it-works" className="hidden text-white/80 hover:text-white sm:inline">
+            How it works
+          </Link>
           {profile ? (
             <>
-              <Link href="/settings" className="text-muted hover:text-foreground">
+              <Link href="/settings" className="text-white/80 hover:text-white">
                 Settings
               </Link>
               <Link href={`/u/${profile.username}`} aria-label="Your profile">
@@ -26,11 +31,14 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Link href="/sign-in" className="text-muted hover:text-foreground">
+              <Link href="/sign-in" className="text-white/80 hover:text-white max-[360px]:hidden">
                 Sign in
               </Link>
-              <Link href="/sign-up" className="btn-primary px-3 py-1.5 text-sm">
-                Sign up free
+              <Link
+                href="/sign-up"
+                className="rounded-full bg-gold px-3 py-1.5 font-semibold text-brand-dark transition hover:bg-white"
+              >
+                Get started
               </Link>
             </>
           )}

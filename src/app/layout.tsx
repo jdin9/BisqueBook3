@@ -1,36 +1,37 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist } from "next/font/google";
+import { Assistant, Merriweather_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { ConfigNotice } from "@/components/config-notice";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Same typefaces as 4pottery.ca.
+const assistant = Assistant({
+  variable: "--font-assistant",
   subsets: ["latin"],
 });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const merriweatherSans = Merriweather_Sans({
+  variable: "--font-merriweather-sans",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "BisqueBook",
-    template: "%s · BisqueBook",
+    default: "The Mudroom · 4 Pottery",
+    template: "%s · The Mudroom",
   },
   description:
-    "Log your glaze combinations layer by layer, and see what other potters made with the glazes you have.",
-  applicationName: "BisqueBook",
+    "The Mudroom by 4 Pottery: see what potters are making, glaze layer by glaze layer, and share your own work.",
+  applicationName: "The Mudroom",
   appleWebApp: {
     capable: true,
-    title: "BisqueBook",
-    statusBarStyle: "default",
+    title: "Mudroom",
+    statusBarStyle: "black-translucent",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf6f0",
+  themeColor: "#1a3a2c",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -38,13 +39,20 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
+    <html lang="en" className={`${assistant.variable} ${merriweatherSans.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans text-[17px]">
         <ConfigNotice />
         <SiteHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:px-6">{children}</main>
-        <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted">
-          BisqueBook never certifies any glaze combination as food safe.
+        <footer className="space-y-1 border-t border-line px-4 py-6 text-center text-sm text-muted">
+          <p>
+            The Mudroom is part of{" "}
+            <a href="https://4pottery.ca" className="font-semibold text-brand hover:underline">
+              4 Pottery
+            </a>
+            , Toronto.
+          </p>
+          <p className="text-xs">We never certify any glaze combination as food safe.</p>
         </footer>
       </body>
     </html>

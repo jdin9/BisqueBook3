@@ -69,7 +69,7 @@ export function SignInForm({ next }: { next: string }) {
       <div>
         <div className="flex items-baseline justify-between">
           <label htmlFor="password" className="field-label">Password</label>
-          <Link href="/forgot-password" className="text-xs text-clay hover:underline">
+          <Link href="/forgot-password" className="text-xs text-brand hover:underline">
             Forgot password?
           </Link>
         </div>

@@ -205,33 +205,6 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   return { message: "Profile saved." };
 }
 
-const UNITS = ["fahrenheit", "celsius"];
-const ATMOSPHERES = ["oxidation", "reduction", "raku", "soda", "wood"];
-const KILN_TYPES = ["electric", "gas", "wood", "other"];
-
-function oneOf(value: string, allowed: string[]): string | null {
-  return allowed.includes(value) ? value : null;
-}
-
-export async function updateSetup(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!isSupabaseConfigured) return NOT_CONFIGURED;
-
-  const { supabase, userId } = await requireUserId();
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      temperature_unit: oneOf(text(formData, "temperature_unit"), UNITS) ?? "fahrenheit",
-      default_cone: text(formData, "default_cone") || null,
-      default_atmosphere: oneOf(text(formData, "default_atmosphere"), ATMOSPHERES),
-      default_kiln_type: oneOf(text(formData, "default_kiln_type"), KILN_TYPES),
-    })
-    .eq("id", userId);
-
-  if (error) return { error: "Couldn't save. Please try again." };
-  revalidatePath("/settings");
-  return { message: "Setup saved." };
-}
-
 /** Saves the public URL of an avatar the browser already uploaded. */
 export async function saveAvatarUrl(avatarUrl: string | null): Promise<FormState> {
   if (!isSupabaseConfigured) return NOT_CONFIGURED;
