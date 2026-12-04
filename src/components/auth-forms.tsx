@@ -15,7 +15,18 @@ import { USERNAME_HINT } from "@/lib/validation";
 
 const initial: FormState = {};
 
-export function SignUpForm() {
+function InviteField({ defaultValue }: { defaultValue?: string }) {
+  return (
+    <div>
+      <label htmlFor="invite_code" className="field-label">Invite code</label>
+      <input id="invite_code" name="invite_code" autoCapitalize="none" autoComplete="off" required
+        defaultValue={defaultValue} className="field-input" />
+      <p className="field-hint">The Mudroom is invite-only while we test it in the studio.</p>
+    </div>
+  );
+}
+
+export function SignUpForm({ inviteRequired = false }: { inviteRequired?: boolean }) {
   const [state, action] = useActionState(signUp, initial);
 
   if (state.message) {
@@ -24,6 +35,7 @@ export function SignUpForm() {
 
   return (
     <form action={action} className="space-y-4">
+      {inviteRequired && <InviteField defaultValue={state.fields?.invite_code} />}
       <div>
         <label htmlFor="email" className="field-label">Email</label>
         <input id="email" name="email" type="email" autoComplete="email" required
@@ -119,15 +131,18 @@ export function ResetPasswordForm() {
 export function WelcomeForm({
   next,
   suggestedName,
+  inviteRequired = false,
 }: {
   next: string;
   suggestedName: string | null;
+  inviteRequired?: boolean;
 }) {
   const [state, action] = useActionState(completeWelcome, initial);
 
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
+      {inviteRequired && <InviteField defaultValue={state.fields?.invite_code} />}
       <div>
         <label htmlFor="username" className="field-label">Username</label>
         <input id="username" name="username" autoCapitalize="none" required

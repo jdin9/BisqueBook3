@@ -5,11 +5,13 @@ import { AuthCard } from "@/components/auth-card";
 import { SignUpForm } from "@/components/auth-forms";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { getCurrentProfile } from "@/lib/profile";
+import { siteIsPrivate } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Sign up" };
 
 export default async function SignUpPage() {
   if (await getCurrentProfile()) redirect("/");
+  const inviteRequired = await siteIsPrivate();
 
   return (
     <AuthCard
@@ -25,7 +27,7 @@ export default async function SignUpPage() {
       }
     >
       <OAuthButtons />
-      <SignUpForm />
+      <SignUpForm inviteRequired={inviteRequired} />
     </AuthCard>
   );
 }

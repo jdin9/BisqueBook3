@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteIsPrivate } from "@/lib/site";
 import { Assistant, Merriweather_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { ConfigNotice } from "@/components/config-notice";
@@ -15,7 +16,7 @@ const merriweatherSans = Merriweather_Sans({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: {
     default: "The Mudroom · 4 Pottery",
     template: "%s · The Mudroom",
@@ -29,6 +30,12 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  // While in private testing, ask search engines not to list any page.
+  if (await siteIsPrivate()) return { ...baseMetadata, robots: { index: false, follow: false } };
+  return baseMetadata;
+}
 
 export const viewport: Viewport = {
   themeColor: "#1a3a2c",

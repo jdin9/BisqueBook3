@@ -4,6 +4,7 @@ import { AuthCard } from "@/components/auth-card";
 import { WelcomeForm } from "@/components/auth-forms";
 import { getCurrentProfile } from "@/lib/profile";
 import { safeNextPath } from "@/lib/validation";
+import { siteIsPrivate } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Welcome" };
 
@@ -15,7 +16,8 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
 
   return (
     <AuthCard title="One last step" subtitle="Pick the username other potters will see.">
-      <WelcomeForm next={next} suggestedName={profile.display_name} />
+      <WelcomeForm next={next} suggestedName={profile.display_name}
+        inviteRequired={await siteIsPrivate()} />
     </AuthCard>
   );
 }

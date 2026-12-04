@@ -17,7 +17,24 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - 4 Pottery branding: logo, colours and fonts from 4pottery.ca
 - Public profile pages at `/u/<username>`
 
-Next: milestone 2, the glaze and clay catalog and collections.
+**Milestone 2a: Catalog and private testing**
+
+- Private testing mode: sign-up needs an invite code and search engines are asked to stay away; one button in Admin opens the site to the public
+- Admin area at `/admin` (admins only; everyone else sees "not found")
+- Glaze and clay body catalog: brand, line, code, name, type, cones, finish and colour tags
+- Add one at a time, bulk paste from a spreadsheet, edit, mark discontinued, delete
+- Starter catalog: about 2,200 glazes and underglazes and 200 clay bodies (Amaco, Mayco, Spectrum, Coyote, Laguna, Tucker's, PSH, Plainsman and more), loaded with one button
+
+Next: glaze collections, then projects.
+
+### Making someone an admin
+
+In the Supabase SQL editor:
+
+```sql
+insert into public.admins (user_id)
+select id from public.profiles where username = 'their_username';
+```
 
 ## Tech
 
@@ -73,6 +90,8 @@ src/app/                 pages and routes
 src/components/          shared UI
 src/lib/supabase/        Supabase clients (browser, server, proxy)
 src/lib/image.ts         resizes photos and strips location data before upload
+src/app/admin/           admin area: catalog and private testing mode
+src/data/                starter glaze and clay catalog
 src/proxy.ts             keeps sessions fresh; guards signed-in-only pages
 supabase/migrations/     database tables, security rules and storage
 ```

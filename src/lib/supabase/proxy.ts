@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./config";
 
 /** Paths that need a signed-in user. */
-const PROTECTED_PREFIXES = ["/settings", "/welcome"];
+const PROTECTED_PREFIXES = ["/settings", "/welcome", "/admin"];
 
 /**
  * Refreshes the Supabase session cookie on every request and sends

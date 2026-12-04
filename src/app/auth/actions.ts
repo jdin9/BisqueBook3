@@ -33,6 +33,15 @@ async function siteOrigin(): Promise<string> {
   return `${proto}://${host}`;
 }
 
+/** True when the site is open, or the code matches the current invite code. */
+async function inviteCodeOk(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  code: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("invite_code_ok", { candidate: code });
+  return !error && data === true;
+}
+
 function text(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
 }
@@ -48,13 +57,18 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const password = String(formData.get("password") ?? "");
   const username = normalizeUsername(formData.get("username"));
   const displayName = text(formData, "display_name");
-  const fields = { email, username, display_name: displayName };
+  const inviteCode = text(formData, "invite_code");
+  const fields = { email, username, display_name: displayName, invite_code: inviteCode };
 
   if (!email) return { error: "Enter your email.", fields };
   if (password.length < 8) return { error: "Use a password of at least 8 characters.", fields };
   if (!isValidUsername(username)) return { error: `Username: ${USERNAME_HINT}`, fields };
 
   const supabase = await createClient();
+
+  if (!(await inviteCodeOk(supabase, inviteCode))) {
+    return { error: "That invite code isn't right. Ask the studio for the current one.", fields };
+  }
 
   const { data: available, error: checkError } = await supabase.rpc("username_available", {
     candidate: username,
@@ -162,10 +176,14 @@ export async function completeWelcome(_prev: FormState, formData: FormData): Pro
 
   const username = normalizeUsername(formData.get("username"));
   const displayName = text(formData, "display_name");
-  const fields = { username, display_name: displayName };
+  const inviteCode = text(formData, "invite_code");
+  const fields = { username, display_name: displayName, invite_code: inviteCode };
   if (!isValidUsername(username)) return { error: `Username: ${USERNAME_HINT}`, fields };
 
   const { supabase, userId } = await requireUserId();
+  if (!(await inviteCodeOk(supabase, inviteCode))) {
+    return { error: "That invite code isn't right. Ask the studio for the current one.", fields };
+  }
   const { error } = await supabase
     .from("profiles")
     .update({ username, display_name: displayName || null, onboarded: true })

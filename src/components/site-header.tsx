@@ -2,10 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { Avatar } from "@/components/avatar";
+import { isAdmin } from "@/lib/site";
 import logo from "../../public/brand/4pottery-logo.png";
 
 export async function SiteHeader() {
   const profile = await getCurrentProfile();
+  const admin = profile ? await isAdmin() : false;
 
   return (
     <header className="sticky top-0 z-10 bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
@@ -22,6 +24,11 @@ export async function SiteHeader() {
           </Link>
           {profile ? (
             <>
+              {admin && (
+                <Link href="/admin" className="font-semibold text-gold hover:text-white">
+                  Admin
+                </Link>
+              )}
               <Link href="/settings" className="text-white/80 hover:text-white">
                 Settings
               </Link>
