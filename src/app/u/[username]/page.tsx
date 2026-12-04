@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { getCurrentProfile, getProfileByUsername } from "@/lib/profile";
+import { collectionsFor } from "@/lib/collections";
+import { CollectionCard } from "@/components/collections/collection-card";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -15,6 +17,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   const { username } = await params;
   const [profile, viewer] = await Promise.all([getProfileByUsername(username), getCurrentProfile()]);
   if (!profile) notFound();
+  const collections = await collectionsFor(profile.id);
 
   const isMe = viewer?.id === profile.id;
   const joined = new Date(profile.created_at).toLocaleDateString("en-US", {
@@ -39,15 +42,28 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
         )}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="card">
-          <h2 className="font-semibold">Projects</h2>
-          <p className="mt-1 text-sm text-muted">Completed pieces will show here.</p>
-        </div>
-        <div className="card">
-          <h2 className="font-semibold">Collections</h2>
-          <p className="mt-1 text-sm text-muted">Glaze collections will show here.</p>
-        </div>
+      <section className="card">
+        <h2 className="font-semibold">Projects</h2>
+        <p className="mt-1 text-sm text-muted">Completed pieces will show here.</p>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="font-display text-2xl font-bold">Collections</h2>
+        {collections.length === 0 ? (
+          <div className="card text-sm text-muted">
+            {isMe ? (
+              <>No collections yet. <Link href="/collections" className="text-brand underline">Find your studio&apos;s</Link> or start one.</>
+            ) : (
+              "No collections yet."
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {collections.map((c) => (
+              <CollectionCard key={c.id} c={c} badge={c.owner.id === profile.id ? "Owner" : "Member"} />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

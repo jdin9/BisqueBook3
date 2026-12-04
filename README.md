@@ -25,7 +25,16 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Add one at a time, bulk paste from a spreadsheet, edit, mark discontinued, delete
 - Starter catalog: about 2,200 glazes and underglazes and 200 clay bodies (Amaco, Mayco, Spectrum, Coyote, Laguna, Tucker's, PSH, Plainsman and more), loaded with one button
 
-Next: glaze collections, then projects.
+**Milestone 2b: Glaze collections**
+
+- Anyone signed in can start unlimited collections (a studio shelf, a personal kit) and becomes the owner
+- Add glazes and clay bodies from the catalog by search, or a whole brand line at once
+- The owner and the editors they invite (by username) add, remove and retire items; retired items stay on old projects but stop counting as "what I have"
+- Only the owner renames, deletes or manages editors
+- Anyone can join a collection in one tap, with no approval and no edit rights; leaving stops it counting toward their matches
+- Collections are public and show on members' profile pages
+
+Next: projects.
 
 ### Making someone an admin
 

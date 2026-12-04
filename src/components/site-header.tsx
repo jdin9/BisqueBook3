@@ -19,8 +19,11 @@ export async function SiteHeader() {
         </Link>
 
         <nav className="flex shrink-0 items-center gap-2.5 text-sm sm:gap-4">
-          <Link href="/how-it-works" className="hidden text-white/80 hover:text-white sm:inline">
+          <Link href="/how-it-works" className="hidden text-white/80 hover:text-white md:inline">
             How it works
+          </Link>
+          <Link href="/collections" className="text-white/80 hover:text-white">
+            Collections
           </Link>
           {profile ? (
             <>
@@ -29,7 +32,7 @@ export async function SiteHeader() {
                   Admin
                 </Link>
               )}
-              <Link href="/settings" className="text-white/80 hover:text-white">
+              <Link href="/settings" className="hidden text-white/80 hover:text-white sm:inline">
                 Settings
               </Link>
               <Link href={`/u/${profile.username}`} aria-label="Your profile">
@@ -38,7 +41,7 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Link href="/sign-in" className="text-white/80 hover:text-white max-[360px]:hidden">
+              <Link href="/sign-in" className="hidden text-white/80 hover:text-white sm:inline">
                 Sign in
               </Link>
               <Link
