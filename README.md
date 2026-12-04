@@ -23,7 +23,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Admin area at `/admin` (admins only; everyone else sees "not found")
 - Glaze and clay body catalog: brand, line, code, name, type, cones, finish and colour tags
 - Add one at a time, bulk paste from a spreadsheet, edit, mark discontinued, delete
-- Starter catalog: about 2,200 glazes and underglazes and 200 clay bodies (Amaco, Mayco, Spectrum, Coyote, Laguna, Tucker's, PSH, Plainsman and more), loaded with one button
+- Starter catalog: about 2,400 glazes and underglazes and 200 clay bodies (Amaco, Mayco, Spectrum, Coyote, Laguna, Speedball, Kiwi, Tucker's, PSH, Plainsman and more), loaded with one button
 
 **Milestone 2b: Glaze collections**
 
