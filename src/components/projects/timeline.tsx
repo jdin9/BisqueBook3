@@ -1,0 +1,127 @@
+import Link from "next/link";
+import type { Step } from "@/lib/projects";
+import { refLabel } from "@/lib/projects";
+import { deleteStep } from "@/app/projects/actions";
+import { ConfirmButton } from "@/components/confirm-button";
+
+const KIND_LABEL = { start: "Started", glaze: "Glaze layer", firing: "Firing", note: "Note" } as const;
+const KIND_DOT = { start: "bg-brand", glaze: "bg-gold", firing: "bg-orange-700", note: "bg-muted" } as const;
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function formatDate(d: string) {
+  return new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function firingTitle(step: Step) {
+  const f = step.firing!;
+  const heat = f.cone
+    ? `cone ${f.cone}`
+    : `${f.temperature}°${f.temperature_unit === "celsius" ? "C" : "F"}`;
+  return `${cap(f.firing_type)} firing, ${heat}`;
+}
+
+export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; projectId: string; canEdit: boolean }) {
+  const layerOf = (i: number) => steps.slice(0, i + 1).filter((s) => s.kind === "glaze").length;
+  return (
+    <ol className="relative space-y-6 border-l-2 border-line pl-6 sm:pl-8">
+      {steps.map((step, i) => {
+        return (
+          <li key={step.id} id={`step-${step.id}`} className="relative scroll-mt-24">
+            <span className={`absolute -left-[33px] top-1.5 size-4 rounded-full ring-4 ring-background sm:-left-[41px] ${KIND_DOT[step.kind]}`} aria-hidden />
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                {step.kind === "glaze" ? `Layer ${layerOf(i)}` : KIND_LABEL[step.kind]} · {formatDate(step.happened_on)}
+              </p>
+              {canEdit && (
+                <div className="flex items-center gap-3 text-xs">
+                  <Link href={`/projects/${projectId}/steps/${step.id}`} className="text-muted hover:text-foreground">Edit</Link>
+                  {step.kind !== "start" && (
+                    <form action={deleteStep}>
+                      <input type="hidden" name="project_id" value={projectId} />
+                      <input type="hidden" name="step_id" value={step.id} />
+                      <ConfirmButton message="Delete this step and its photos?" className="text-muted hover:text-red-700">Delete</ConfirmButton>
+                    </form>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {step.kind === "glaze" && step.glaze && (
+              <div className="mt-1">
+                <p className="font-display text-lg font-bold">
+                  {refLabel(step.glaze)}
+                  {step.glaze.kind === "underglaze" && <span className="ml-2 align-middle text-xs font-normal text-muted">underglaze</span>}
+                </p>
+                <p className="text-sm text-muted">
+                  {[
+                    step.method && cap(step.method),
+                    step.amount && `${step.amount} ${step.amount_unit === "seconds" ? (step.amount === 1 ? "second" : "seconds") : step.amount === 1 ? "coat" : "coats"}`,
+                    step.where_applied.join(", "),
+                  ].filter(Boolean).join(" · ")}
+                </p>
+                {step.techniques.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {step.techniques.map((t) => (
+                      <span key={t} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-dark">{t}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {step.kind === "firing" && step.firing && (
+              <div className="mt-1">
+                <p className="font-display text-lg font-bold">{firingTitle(step)}</p>
+                <p className="text-sm text-muted">
+                  {[
+                    step.firing.atmosphere && cap(step.firing.atmosphere),
+                    step.firing.kiln_type && `${step.firing.kiln_type} kiln`,
+                    step.firing.schedule_notes,
+                    step.kiln_position,
+                  ].filter(Boolean).join(" · ")}
+                </p>
+                {(step.outcome_tags.length > 0 || step.would_repeat !== null) && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {step.outcome_tags.map((t) => (
+                      <span key={t} className={`rounded-full px-2 py-0.5 text-xs ${t === "looks great" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>
+                        {t}
+                      </span>
+                    ))}
+                    {step.would_repeat !== null && (
+                      <span className="rounded-full bg-surface px-2 py-0.5 text-xs ring-1 ring-line">
+                        {step.would_repeat ? "Would repeat" : "Wouldn't repeat"}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {step.notes && <p className="mt-2 max-w-prose whitespace-pre-line text-sm">{step.notes}</p>}
+
+            {step.photos.length > 0 && (
+              <div className="mt-3 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3">
+                {step.photos.map((ph) => (
+                  <a key={ph.id} href={ph.url} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-xl">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
+                    <img src={ph.url} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                    {step.kind === "glaze" && (
+                      <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white">
+                        Before firing
+                      </span>
+                    )}
+                  </a>
+                ))}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export { formatDate };

@@ -2,11 +2,14 @@ import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { getCommunitySnapshot } from "@/lib/community";
 import { Avatar } from "@/components/avatar";
+import { ProjectCard } from "@/components/projects/project-card";
+import { completedProjects } from "@/lib/projects";
 
 export default async function Home() {
-  const [profile, { memberCount, recentMembers }] = await Promise.all([
+  const [profile, { memberCount, recentMembers }, fresh] = await Promise.all([
     getCurrentProfile(),
     getCommunitySnapshot(),
+    completedProjects({ limit: 8 }),
   ]);
 
   return (
@@ -24,7 +27,7 @@ export default async function Home() {
 
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           {profile ? (
-            <Link href={`/u/${profile.username}`} className="btn-primary">Your profile</Link>
+            <Link href="/projects/new" className="btn-primary">Log a piece</Link>
           ) : (
             <Link href="/sign-up" className="btn-primary">Get started, it&apos;s free</Link>
           )}
@@ -55,25 +58,30 @@ export default async function Home() {
           <h2 className="font-display text-2xl font-bold">Fresh from the kiln</h2>
         </div>
 
-        <div className="relative mt-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden>
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className={`aspect-square rounded-2xl bg-brand-soft/70 ${i >= 4 ? "hidden sm:block" : ""}`} />
-            ))}
+        {fresh.length > 0 ? (
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {fresh.map((p) => <ProjectCard key={p.id} p={p} />)}
           </div>
-          <div className="absolute inset-0 flex items-center justify-center p-4">
-            <div className="max-w-sm rounded-2xl bg-surface/95 p-6 text-center shadow-sm ring-1 ring-line">
-              <p className="font-display text-lg font-bold">The shelves are empty, for now</p>
-              <p className="mt-1 text-sm text-muted">
-                Logging your pieces opens soon. Join now and yours can be among the first pots in
-                the Mudroom.
-              </p>
-              {!profile && (
-                <Link href="/sign-up" className="btn-primary mt-4 text-sm">Save my spot</Link>
-              )}
+        ) : (
+          <div className="relative mt-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden>
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} className={`aspect-square rounded-2xl bg-brand-soft/70 ${i >= 4 ? "hidden sm:block" : ""}`} />
+              ))}
+            </div>
+            <div className="absolute inset-0 flex items-center justify-center p-4">
+              <div className="max-w-sm rounded-2xl bg-surface/95 p-6 text-center shadow-sm ring-1 ring-line">
+                <p className="font-display text-lg font-bold">The shelves are empty, for now</p>
+                <p className="mt-1 text-sm text-muted">
+                  Log a piece from greenware to glaze firing, and yours can be among the first pots in the Mudroom.
+                </p>
+                <Link href={profile ? "/projects/new" : "/sign-up"} className="btn-primary mt-4 text-sm">
+                  {profile ? "Start a project" : "Join and log a piece"}
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </section>
     </div>
   );

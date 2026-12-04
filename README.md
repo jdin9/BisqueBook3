@@ -34,7 +34,17 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Anyone can join a collection in one tap, with no approval and no edit rights; leaving stops it counting toward their matches
 - Collections are public and show on members' profile pages
 
-Next: projects.
+**Milestone 3: Project log**
+
+- Start a project for a piece: title, clay body, photos, notes; "My projects" lists in-progress and completed ones
+- Add glaze layers (glaze, method, amount in coats or seconds, where, techniques) and firings (bisque or glaze, cone or temperature, atmosphere, kiln, schedule, spot in the kiln) in any order
+- After a glaze firing: outcome tags (looks great, ran, crawled…) and "would repeat"
+- Glaze and clay pickers search the catalog as you type ("pc 20", "amaco blue rutile") and show your collections and recently used items first
+- Photos are resized and stripped of location data in the browser; unfired glaze photos are labelled "before firing"
+- In-progress projects are visible only to their creator; marking one complete (choosing the main photo) makes it public on the profile and home page
+- Firings are their own records, ready for studio kiln loads later; a catalog item used in a project can't be deleted, only discontinued
+
+Next: "I can't find it" and custom recipes, then the catalogue and matching.
 
 ### Making someone an admin
 

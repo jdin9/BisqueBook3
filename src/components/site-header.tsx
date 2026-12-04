@@ -14,8 +14,10 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 whitespace-nowrap px-3 py-2.5 sm:gap-3 sm:px-6">
         <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="The Mudroom home">
           <Image src={logo} alt="4 Pottery" priority className="h-8 w-auto sm:h-10" />
-          <span className="hidden h-7 w-px bg-white/30 sm:block" aria-hidden />
-          <span className="font-display text-base font-bold tracking-tight sm:text-xl">The Mudroom</span>
+          <span className={`hidden h-7 w-px bg-white/30 ${admin ? "min-[440px]:block" : "sm:block"}`} aria-hidden />
+          <span className={`font-display text-base font-bold tracking-tight sm:text-xl ${admin ? "hidden min-[440px]:inline" : ""}`}>
+            The Mudroom
+          </span>
         </Link>
 
         <nav className="flex shrink-0 items-center gap-2.5 text-sm sm:gap-4">
@@ -27,6 +29,9 @@ export async function SiteHeader() {
           </Link>
           {profile ? (
             <>
+              <Link href="/projects" className="text-white/80 hover:text-white">
+                Projects
+              </Link>
               {admin && (
                 <Link href="/admin" className="font-semibold text-gold hover:text-white">
                   Admin

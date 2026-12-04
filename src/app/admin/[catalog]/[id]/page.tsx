@@ -8,8 +8,9 @@ import { deleteCatalogItem } from "@/app/admin/actions";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export default async function EditCatalogItem({ params }: PageProps<"/admin/[catalog]/[id]">) {
+export default async function EditCatalogItem({ params, searchParams }: PageProps<"/admin/[catalog]/[id]">) {
   const { catalog, id } = await params;
+  const inUse = (await searchParams).in_use === "1";
   if (!isCatalogKind(catalog) || !UUID.test(id)) notFound();
   const config = CATALOG[catalog];
 
@@ -25,6 +26,11 @@ export default async function EditCatalogItem({ params }: PageProps<"/admin/[cat
     <div className="max-w-2xl space-y-5">
       <Link href={`/admin/${catalog}`} className="text-sm text-muted hover:text-foreground">← {config.title}</Link>
       <h1 className="font-display text-3xl font-bold">{[item.code, item.name].filter(Boolean).join(" ")}</h1>
+      {inUse && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          This is used in someone&apos;s project, so it can&apos;t be deleted. Mark it discontinued instead.
+        </p>
+      )}
       <div className="card">
         <CatalogItemForm catalog={catalog} brands={brands.map((b) => b.name)} item={item} />
       </div>

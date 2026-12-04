@@ -1,0 +1,257 @@
+import "server-only";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentProfile } from "@/lib/profile";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { Person } from "@/lib/collections";
+import type { StepKind } from "@/lib/project-options";
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const PERSON = "id, username, display_name, avatar_url";
+
+export type CatalogRef = {
+  id: string;
+  name: string;
+  code: string | null;
+  line: string | null;
+  kind: string;
+  retired: boolean;
+  brand: string;
+};
+
+export type Photo = { id: string; url: string; path: string; position: number };
+
+export type Firing = {
+  id: string;
+  firing_type: "bisque" | "glaze";
+  cone: string | null;
+  temperature: number | null;
+  temperature_unit: "fahrenheit" | "celsius" | null;
+  atmosphere: string | null;
+  kiln_type: string | null;
+  schedule_notes: string | null;
+};
+
+export type Step = {
+  id: string;
+  kind: StepKind;
+  happened_on: string;
+  notes: string | null;
+  glaze: CatalogRef | null;
+  method: string | null;
+  amount: number | null;
+  amount_unit: string | null;
+  where_applied: string[];
+  techniques: string[];
+  firing: Firing | null;
+  kiln_position: string | null;
+  outcome_tags: string[];
+  would_repeat: boolean | null;
+  photos: Photo[];
+};
+
+export type Project = {
+  id: string;
+  title: string;
+  status: "in_progress" | "complete";
+  visibility: "public" | "private";
+  hero_photo_id: string | null;
+  completed_at: string | null;
+  created_at: string;
+  owner: Person;
+  clay: CatalogRef | null;
+  steps: Step[];
+};
+
+export type ProjectSummary = {
+  id: string;
+  title: string;
+  status: "in_progress" | "complete";
+  completed_at: string | null;
+  created_at: string;
+  photo: string | null;
+  owner: Person;
+};
+
+type RawRef = Omit<CatalogRef, "brand"> & { brands: { name: string } | null };
+const REF = "id, name, code, line, kind, retired, brands(name)";
+
+function toRef(r: RawRef | null): CatalogRef | null {
+  if (!r) return null;
+  const { brands, ...rest } = r;
+  return { ...rest, brand: brands?.name ?? "" };
+}
+
+/** Step order: by the date it happened, then by when it was logged. */
+function byTimeline(a: { happened_on: string; created_at: string }, b: { happened_on: string; created_at: string }) {
+  return a.happened_on.localeCompare(b.happened_on) || a.created_at.localeCompare(b.created_at);
+}
+
+export async function getProject(id: string): Promise<Project | null> {
+  if (!isSupabaseConfigured || !UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("projects")
+    .select(`id, title, status, visibility, hero_photo_id, completed_at, created_at,
+      owner:profiles!projects_owner_id_fkey(${PERSON}),
+      clay:clay_bodies(${REF}),
+      steps:project_steps(id, kind, happened_on, notes, created_at, method, amount, amount_unit, where_applied,
+        techniques, kiln_position, outcome_tags, would_repeat,
+        glaze:glazes(${REF}),
+        firing:firings(id, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes),
+        photos:step_photos(id, url, path, position))`)
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+
+  type RawStep = Omit<Step, "glaze" | "photos"> & { created_at: string; glaze: RawRef | null; photos: Photo[] };
+  const row = data as unknown as Omit<Project, "clay" | "steps"> & { clay: RawRef | null; steps: RawStep[] };
+  return {
+    ...row,
+    clay: toRef(row.clay),
+    steps: row.steps.sort(byTimeline).map((raw) => {
+      const s: Omit<RawStep, "created_at"> & { created_at?: string } = { ...raw };
+      delete s.created_at;
+      return {
+      ...s,
+      amount: s.amount === null ? null : Number(s.amount),
+      glaze: toRef(s.glaze),
+      photos: [...s.photos].sort((a, b) => a.position - b.position),
+      };
+    }),
+  };
+}
+
+/** Every photo in a project, in timeline order. */
+export function allPhotos(p: Project): (Photo & { step: Step })[] {
+  return p.steps.flatMap((step) => step.photos.map((ph) => ({ ...ph, step })));
+}
+
+/** The hero photo: the chosen one, else the last photo from a firing, else the last photo. */
+export function heroPhoto(p: Project): Photo | null {
+  const photos = allPhotos(p);
+  return (
+    photos.find((ph) => ph.id === p.hero_photo_id) ??
+    photos.filter((ph) => ph.step.kind === "firing").at(-1) ??
+    photos.at(-1) ??
+    null
+  );
+}
+
+const SUMMARY = `id, title, status, completed_at, created_at,
+  owner:profiles!projects_owner_id_fkey(${PERSON}),
+  hero:step_photos!projects_hero_photo_fkey(url),
+  photos:step_photos!step_photos_project_id_fkey(url, created_at)`;
+
+type RawSummary = Omit<ProjectSummary, "photo"> & { hero: { url: string } | null; photos: { url: string }[] };
+
+function toSummary(r: RawSummary): ProjectSummary {
+  const { hero, photos, ...rest } = r;
+  return { ...rest, photo: hero?.url ?? photos[0]?.url ?? null };
+}
+
+/** A member's own projects, newest first (in progress and complete). */
+export async function projectsOwnedBy(userId: string): Promise<ProjectSummary[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("projects")
+    .select(SUMMARY)
+    .eq("owner_id", userId)
+    .order("created_at", { ascending: false })
+    .order("created_at", { referencedTable: "photos", ascending: false })
+    .limit(1, { referencedTable: "photos" });
+  return ((data ?? []) as unknown as RawSummary[]).map(toSummary);
+}
+
+/** Completed public projects, newest first; optionally one member's. */
+export async function completedProjects({ ownerId, limit = 24 }: { ownerId?: string; limit?: number } = {}) {
+  if (!isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  let query = supabase
+    .from("projects")
+    .select(SUMMARY)
+    .eq("status", "complete")
+    .eq("visibility", "public")
+    .order("completed_at", { ascending: false })
+    .order("created_at", { referencedTable: "photos", ascending: false })
+    .limit(1, { referencedTable: "photos" })
+    .limit(limit);
+  if (ownerId) query = query.eq("owner_id", ownerId);
+  const { data } = await query;
+  return ((data ?? []) as unknown as RawSummary[]).map(toSummary);
+}
+
+/** Glazes or clay bodies the member can pick quickly: ones in their collections and ones they've used. */
+export async function quickPicks(userId: string, type: "glazes" | "clays"): Promise<CatalogRef[]> {
+  const supabase = await createClient();
+  const link = type === "glazes" ? "collection_glazes" : "collection_clays";
+  const column = type === "glazes" ? "glaze_id" : "clay_body_id";
+  const table = type === "glazes" ? "glazes" : "clay_bodies";
+
+  const { data: memberships } = await supabase.from("collection_members").select("collection_id").eq("user_id", userId);
+  const collectionIds = (memberships ?? []).map((m) => m.collection_id);
+
+  const used =
+    type === "glazes"
+      ? await supabase
+          .from("project_steps")
+          .select("glaze_id, projects!inner(owner_id)")
+          .eq("projects.owner_id", userId)
+          .not("glaze_id", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(200)
+      : await supabase
+          .from("projects")
+          .select("clay_body_id")
+          .eq("owner_id", userId)
+          .not("clay_body_id", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(100);
+  const usedIds = ((used.data ?? []) as Record<string, string>[]).map((r) => r[column]);
+
+  const shelfIds: string[] = [];
+  for (let from = 0; collectionIds.length && from < 5000; from += 1000) {
+    const { data } = await supabase
+      .from(link)
+      .select(column)
+      .in("collection_id", collectionIds)
+      .eq("retired", false)
+      .range(from, from + 999);
+    const rows = (data ?? []) as unknown as Record<string, string>[];
+    shelfIds.push(...rows.map((r) => r[column]));
+    if (rows.length < 1000) break;
+  }
+
+  const ids = [...new Set([...usedIds, ...shelfIds])];
+  if (!ids.length) return [];
+  const items: CatalogRef[] = [];
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data } = await supabase.from(table).select(REF).in("id", ids.slice(i, i + 300));
+    items.push(...((data ?? []) as unknown as RawRef[]).map((r) => toRef(r)!));
+  }
+  const usedRank = new Map(usedIds.map((id, i) => [id, i]));
+  return items.sort(
+    (a, b) =>
+      (usedRank.get(a.id) ?? 1e9) - (usedRank.get(b.id) ?? 1e9) ||
+      a.brand.localeCompare(b.brand) ||
+      (a.code ?? "").localeCompare(b.code ?? "", undefined, { numeric: true }) ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+export function refLabel(r: Pick<CatalogRef, "brand" | "code" | "name">) {
+  return [r.brand, r.code, r.name].filter(Boolean).join(" ");
+}
+
+/** For owner-only pages: the signed-in member and their project, or a redirect / 404. */
+export async function requireOwnProject(id: string, next: string) {
+  const viewer = await getCurrentProfile();
+  if (!viewer) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  const project = await getProject(id);
+  if (!project || project.owner.id !== viewer.id) notFound();
+  return { viewer, project };
+}
+
+export function toPickerItem(r: CatalogRef | null) {
+  return r ? { id: r.id, name: r.name, code: r.code, line: r.line, kind: r.kind, brand: r.brand } : null;
+}

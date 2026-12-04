@@ -5,6 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { getCurrentProfile, getProfileByUsername } from "@/lib/profile";
 import { collectionsFor } from "@/lib/collections";
 import { CollectionCard } from "@/components/collections/collection-card";
+import { ProjectCard } from "@/components/projects/project-card";
+import { completedProjects } from "@/lib/projects";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -17,7 +19,10 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   const { username } = await params;
   const [profile, viewer] = await Promise.all([getProfileByUsername(username), getCurrentProfile()]);
   if (!profile) notFound();
-  const collections = await collectionsFor(profile.id);
+  const [collections, projects] = await Promise.all([
+    collectionsFor(profile.id),
+    completedProjects({ ownerId: profile.id, limit: 60 }),
+  ]);
 
   const isMe = viewer?.id === profile.id;
   const joined = new Date(profile.created_at).toLocaleDateString("en-US", {
@@ -42,9 +47,26 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
         )}
       </section>
 
-      <section className="card">
-        <h2 className="font-semibold">Projects</h2>
-        <p className="mt-1 text-sm text-muted">Completed pieces will show here.</p>
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="font-display text-2xl font-bold">
+            Projects <span className="text-lg font-normal text-muted">{projects.length}</span>
+          </h2>
+          {isMe && <Link href="/projects" className="text-sm font-semibold text-brand hover:underline">My projects, including in progress →</Link>}
+        </div>
+        {projects.length === 0 ? (
+          <div className="card text-sm text-muted">
+            {isMe ? (
+              <>Finished pieces show here. <Link href="/projects/new" className="text-brand underline">Start a project</Link> to log one.</>
+            ) : (
+              "No finished pieces yet."
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {projects.map((p) => <ProjectCard key={p.id} p={p} showOwner={false} />)}
+          </div>
+        )}
       </section>
 
       <section className="space-y-4">

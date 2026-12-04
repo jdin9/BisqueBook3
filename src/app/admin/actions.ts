@@ -100,7 +100,9 @@ export async function deleteCatalogItem(formData: FormData): Promise<void> {
   const supabase = await requireAdmin();
   const catalog = kindFrom(formData);
   const id = text(formData, "id");
-  await supabase.from(CATALOG[catalog].table).delete().eq("id", id);
+  const { error } = await supabase.from(CATALOG[catalog].table).delete().eq("id", id);
+  // Items used in a project can't be deleted (the project would lose its record); discontinue them instead.
+  if (error?.code === "23503") redirect(`/admin/${catalog}/${id}?in_use=1`);
   revalidatePath(`/admin/${catalog}`);
   redirect(`/admin/${catalog}?deleted=1`);
 }
