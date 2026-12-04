@@ -1,0 +1,149 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import {
+  completeWelcome,
+  requestPasswordReset,
+  signIn,
+  signUp,
+  updatePassword,
+  type FormState,
+} from "@/app/auth/actions";
+import { FormMessage, SubmitButton } from "@/components/form-bits";
+import { USERNAME_HINT } from "@/lib/validation";
+
+const initial: FormState = {};
+
+export function SignUpForm() {
+  const [state, action] = useActionState(signUp, initial);
+
+  if (state.message) {
+    return <FormMessage message={state.message} />;
+  }
+
+  return (
+    <form action={action} className="space-y-4">
+      <div>
+        <label htmlFor="email" className="field-label">Email</label>
+        <input id="email" name="email" type="email" autoComplete="email" required
+          defaultValue={state.fields?.email} className="field-input" />
+      </div>
+      <div>
+        <label htmlFor="password" className="field-label">Password</label>
+        <input id="password" name="password" type="password" autoComplete="new-password"
+          minLength={8} required className="field-input" />
+        <p className="field-hint">At least 8 characters.</p>
+      </div>
+      <div>
+        <label htmlFor="username" className="field-label">Username</label>
+        <input id="username" name="username" autoComplete="username" autoCapitalize="none"
+          required pattern="[a-zA-Z0-9_]{3,24}" defaultValue={state.fields?.username}
+          className="field-input" />
+        <p className="field-hint">{USERNAME_HINT} Shown on your projects.</p>
+      </div>
+      <div>
+        <label htmlFor="display_name" className="field-label">
+          Display name <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <input id="display_name" name="display_name" autoComplete="name" maxLength={60}
+          defaultValue={state.fields?.display_name} className="field-input" />
+      </div>
+      <FormMessage error={state.error} />
+      <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
+    </form>
+  );
+}
+
+export function SignInForm({ next }: { next: string }) {
+  const [state, action] = useActionState(signIn, initial);
+
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next} />
+      <div>
+        <label htmlFor="email" className="field-label">Email</label>
+        <input id="email" name="email" type="email" autoComplete="email" required
+          defaultValue={state.fields?.email} className="field-input" />
+      </div>
+      <div>
+        <div className="flex items-baseline justify-between">
+          <label htmlFor="password" className="field-label">Password</label>
+          <Link href="/forgot-password" className="text-xs text-clay hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+        <input id="password" name="password" type="password" autoComplete="current-password"
+          required className="field-input" />
+      </div>
+      <FormMessage error={state.error} />
+      <SubmitButton pendingText="Signing in…">Sign in</SubmitButton>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const [state, action] = useActionState(requestPasswordReset, initial);
+
+  if (state.message) return <FormMessage message={state.message} />;
+
+  return (
+    <form action={action} className="space-y-4">
+      <div>
+        <label htmlFor="email" className="field-label">Email</label>
+        <input id="email" name="email" type="email" autoComplete="email" required className="field-input" />
+      </div>
+      <FormMessage error={state.error} />
+      <SubmitButton pendingText="Sending…">Send reset link</SubmitButton>
+    </form>
+  );
+}
+
+export function ResetPasswordForm() {
+  const [state, action] = useActionState(updatePassword, initial);
+
+  return (
+    <form action={action} className="space-y-4">
+      <div>
+        <label htmlFor="password" className="field-label">New password</label>
+        <input id="password" name="password" type="password" autoComplete="new-password"
+          minLength={8} required className="field-input" />
+        <p className="field-hint">At least 8 characters.</p>
+      </div>
+      <FormMessage error={state.error} />
+      <SubmitButton>Save new password</SubmitButton>
+    </form>
+  );
+}
+
+export function WelcomeForm({
+  next,
+  suggestedName,
+}: {
+  next: string;
+  suggestedName: string | null;
+}) {
+  const [state, action] = useActionState(completeWelcome, initial);
+
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next} />
+      <div>
+        <label htmlFor="username" className="field-label">Username</label>
+        <input id="username" name="username" autoCapitalize="none" required
+          pattern="[a-zA-Z0-9_]{3,24}" defaultValue={state.fields?.username}
+          className="field-input" />
+        <p className="field-hint">{USERNAME_HINT} Shown on your projects.</p>
+      </div>
+      <div>
+        <label htmlFor="display_name" className="field-label">
+          Display name <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <input id="display_name" name="display_name" maxLength={60}
+          defaultValue={state.fields?.display_name ?? suggestedName ?? ""} className="field-input" />
+      </div>
+      <FormMessage error={state.error} />
+      <SubmitButton>Continue</SubmitButton>
+    </form>
+  );
+}

@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf6f0;
+  --surface: #ffffff;
+  --foreground: #2a2420;
+  --muted: #7a6e64;
+  --line: #e6ddd2;
+  --clay: #b4532a;
+  --clay-dark: #8f3f1f;
+  --clay-soft: #f4e2d6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-clay: var(--clay);
+  --color-clay-dark: var(--clay-dark);
+  --color-clay-soft: var(--clay-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-fraunces);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Shared form styles */
+@layer components {
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base outline-none transition focus:border-clay focus:ring-2 focus:ring-clay/20;
+  }
+  .field-hint {
+    @apply mt-1 text-xs text-muted;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-clay px-4 py-2.5 font-medium text-white transition hover:bg-clay-dark disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-lg border border-line bg-surface px-4 py-2.5 font-medium transition hover:border-clay disabled:opacity-60;
+  }
+  /* Tap-to-select chips: a radio/checkbox input.peer followed by .chip-body */
+  .chip {
+    @apply cursor-pointer select-none;
+  }
+  .chip-body {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm transition peer-checked:border-clay peer-checked:bg-clay-soft peer-checked:text-clay-dark peer-focus-visible:ring-2 peer-focus-visible:ring-clay/30;
+  }
+  .chip-body::before {
+    content: "";
+    @apply hidden;
+  }
+  .peer:checked + .chip-body::before {
+    content: "✓";
+    @apply inline;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+  }
+}
