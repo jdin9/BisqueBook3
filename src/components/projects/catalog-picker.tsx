@@ -75,6 +75,7 @@ export function CatalogPicker({
   initial = null,
   label: fieldLabel,
   allowAdd = true,
+  onPick,
 }: {
   type: "glazes" | "clays";
   name: string;
@@ -84,6 +85,8 @@ export function CatalogPicker({
   label: string;
   /** Show "Can't find it?" (off for admin tools). */
   allowAdd?: boolean;
+  /** Instead of choosing one item, hand each picked item to this (e.g. to add a filter). */
+  onPick?: (item: PickerItem) => void;
 }) {
   const [chosen, setChosen] = useState<PickerItem | null>(initial);
   const [adding, setAdding] = useState<false | "product" | "recipe">(false);
@@ -162,7 +165,7 @@ export function CatalogPicker({
           </p>
         )}
         {results.map((r) => (
-          <button key={r.id} type="button" onClick={() => setChosen(r)}
+          <button key={r.id} type="button" onClick={() => (onPick ? (onPick(r), setQ("")) : setChosen(r))}
             className="flex w-full items-center justify-between gap-3 border-b border-line px-3 py-2 text-left last:border-b-0 hover:bg-brand-soft">
             <span className="min-w-0">
               <span className="block truncate">
@@ -198,7 +201,7 @@ export function CatalogPicker({
 const SELECT_CONES = CONES;
 
 /** "Can't find it?": add a missing glaze or clay body, or (for glazes) your own recipe. */
-/** The two ways in: a product that isn't in the catalog, or (glazes) the member's own recipe. */
+/** The two ways in: a product that isn't in the catalog, or the member's own recipe (or wild clay). */
 export function AddChoices({ type, onChoose }: { type: "glazes" | "clays"; onChoose: (mode: "product" | "recipe") => void }) {
   const button = "rounded-full border border-brand px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-soft";
   return (
@@ -206,11 +209,10 @@ export function AddChoices({ type, onChoose }: { type: "glazes" | "clays"; onCho
       <button type="button" onClick={() => onChoose("product")} className={button}>
         + Add a missing {type === "glazes" ? "glaze" : "clay body"}
       </button>
-      {type === "glazes" && (
-        <button type="button" onClick={() => onChoose("recipe")} className={button}>
-          + Add your own recipe
-        </button>
-      )}
+      <button type="button" onClick={() => onChoose("recipe")} className={button}
+        title={type === "clays" ? "A clay you mix yourself, or wild clay you dug and processed" : "A glaze you mix yourself"}>
+        + Add your own {type === "glazes" ? "recipe" : "clay"}
+      </button>
     </div>
   );
 }
@@ -242,7 +244,7 @@ export function AddMissing({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const recipeMode = type === "glazes" && mode === "recipe";
+  const recipeMode = mode === "recipe";
   const brandNames = brands.filter((b) => b.name !== RECIPE_BRAND);
 
   async function submit() {
@@ -254,7 +256,7 @@ export function AddMissing({
     let existed = false;
     if (recipeMode) {
       const { data, error: e } = await supabase.rpc("save_recipe", {
-        p_id: null, p_name: name, p_kind: kind, p_cones: cones, p_recipe: recipe,
+        p_type: type === "glazes" ? "glaze" : "clay", p_id: null, p_name: name, p_kind: kind, p_cones: cones, p_recipe: recipe,
       });
       if (e) { setError(e.message); setBusy(false); return; }
       id = data as string;
@@ -283,13 +285,13 @@ export function AddMissing({
       }}>
       <div className="flex items-start justify-between gap-3">
         <p className="font-display text-lg font-bold">
-          {recipeMode ? "Add your own recipe" : `Add a ${type === "glazes" ? "glaze" : "clay body"}`}
+          {recipeMode ? (type === "glazes" ? "Add your own recipe" : "Add your own clay") : `Add a ${type === "glazes" ? "glaze" : "clay body"}`}
         </p>
         <button type="button" onClick={onCancel} className="text-sm text-muted hover:text-foreground">Cancel</button>
       </div>
-      {type === "glazes" && (
+      {(
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="What is it?">
-          {([["product", "A glaze I bought"], ["recipe", "My own recipe"]] as const).map(([value, text]) => (
+          {([["product", type === "glazes" ? "A glaze I bought" : "A clay I bought"], ["recipe", type === "glazes" ? "My own recipe" : "My own or wild clay"]] as const).map(([value, text]) => (
             <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => setMode(value)}
               className={`rounded-full border px-3 py-1.5 text-sm ${mode === value ? "border-brand bg-brand text-white" : "border-line bg-surface hover:border-brand"}`}>
               {text}
@@ -318,7 +320,7 @@ export function AddMissing({
         <div>
           <label htmlFor={`${type}-new-name`} className="field-label">{recipeMode ? "Recipe name" : "Name"}</label>
           <input id={`${type}-new-name`} value={name} onChange={(e) => setName(e.target.value)} className="field-input"
-            maxLength={120} placeholder={recipeMode ? "e.g. Studio tenmoku" : type === "glazes" ? "Blue Rutile" : "B-Mix 5"} />
+            maxLength={120} placeholder={recipeMode ? (type === "glazes" ? "e.g. Studio tenmoku" : "e.g. Mill Creek wild clay") : type === "glazes" ? "Blue Rutile" : "B-Mix 5"} />
         </div>
       </div>
       <div>
@@ -341,9 +343,13 @@ export function AddMissing({
       </div>
       {recipeMode && (
         <div>
-          <label htmlFor={`${type}-new-recipe`} className="field-label">Recipe <span className="font-normal text-muted">(optional)</span></label>
+          <label htmlFor={`${type}-new-recipe`} className="field-label">
+            {type === "glazes" ? "Recipe" : "Recipe or how it was made"} <span className="font-normal text-muted">(optional)</span>
+          </label>
           <textarea id={`${type}-new-recipe`} value={recipe} onChange={(e) => setRecipe(e.target.value)} rows={5} maxLength={4000}
-            className="field-input" placeholder={"One ingredient per line, e.g.\nCuster feldspar 25\nSilica 25\nWhiting 20\nEPK 20\nRed iron oxide 10"} />
+            className="field-input" placeholder={type === "glazes"
+              ? "One ingredient per line, e.g.\nCuster feldspar 25\nSilica 25\nWhiting 20\nEPK 20\nRed iron oxide 10"
+              : "e.g. B-Mix 5 with 3% Mason 6600 black stain\nor: dug from Mill Creek, slaked, sieved to 80 mesh, 10% grog"} />
           <p className="field-hint">Anyone can see your recipe. You can edit it later under My recipes.</p>
         </div>
       )}

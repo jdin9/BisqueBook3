@@ -56,6 +56,7 @@ export default async function Home() {
       <section>
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-2xl font-bold">Fresh from the studio</h2>
+          <Link href="/catalogue" className="text-sm font-semibold text-brand hover:underline">Browse the catalogue →</Link>
         </div>
 
         {fresh.length > 0 ? (

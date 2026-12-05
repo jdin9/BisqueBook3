@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { UnverifiedTag } from "@/components/projects/catalog-picker";
+import { RECIPE_BRAND } from "@/lib/catalog";
 import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
@@ -74,10 +75,32 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             )}
           </div>
 
+          {!viewer ? (
+            <div className="space-y-3 rounded-2xl bg-brand-soft p-5">
+              <p className="font-display text-lg font-bold">See how it was made</p>
+              <p className="text-sm text-muted">
+                Join the Mudroom to see the clay, every glaze layer and how it was applied, and the firings
+                behind this piece. It&apos;s free.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/sign-up" className="btn-primary text-sm">Join to see the details</Link>
+                <Link href={`/sign-in?next=/projects/${project.id}`} className="btn-secondary text-sm">Sign in</Link>
+              </div>
+            </div>
+          ) : (
           <dl className="space-y-3 text-sm">
             <div>
               <dt className="font-semibold">Clay body</dt>
-              <dd className="text-muted">{project.clay ? <>{refLabel(project.clay)}{project.clay.status === "pending" && <UnverifiedTag />}</> : "Not recorded"}</dd>
+              <dd className="text-muted">
+                {project.clay ? (
+                  <>
+                    {project.clay.brand === RECIPE_BRAND
+                      ? <Link href={`/recipes/${project.clay.id}`} className="hover:underline">{refLabel(project.clay)}</Link>
+                      : refLabel(project.clay)}
+                    {project.clay.status === "pending" && <UnverifiedTag />}
+                  </>
+                ) : "Not recorded"}
+              </dd>
             </div>
             {results.length === 0 ? (
               <div>
@@ -116,6 +139,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </div>
             )}
           </dl>
+          )}
 
           {isOwner && (
             <div className="space-y-3 border-t border-line pt-4">
@@ -145,10 +169,12 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         </div>
       </section>
 
-      <section className="space-y-5">
-        <h2 className="font-display text-2xl font-bold">The log</h2>
-        <Timeline steps={project.steps} projectId={project.id} canEdit={isOwner} />
-      </section>
+      {viewer && (
+        <section className="space-y-5">
+          <h2 className="font-display text-2xl font-bold">The log</h2>
+          <Timeline steps={project.steps} projectId={project.id} canEdit={isOwner} />
+        </section>
+      )}
 
       <p className="border-t border-line pt-4 text-xs text-muted">
         The Mudroom never certifies a glaze combination as food safe. Check the manufacturer&apos;s guidance and test your own work.

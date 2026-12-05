@@ -291,55 +291,97 @@ export type ResultCard = {
   owner: Person;
 };
 
+export type CatalogueFilters = {
+  glazes?: string[];
+  mine?: boolean;
+  cone?: string | null;
+  atmosphere?: string | null;
+  clay?: string | null;
+  limit?: number;
+  offset?: number;
+};
+
+type ResultRow = {
+  step_id: string;
+  project_id: string;
+  owner_id: string;
+  title: string;
+  project_status: "in_progress" | "complete";
+  glaze_firing_number: number;
+  glaze_ids: string[];
+  photo_url: string;
+};
+
 /**
- * The gallery: one card per glaze firing with a photo, newest first. A reglazed
- * piece shows once per firing, each with the glazes on it at the time.
+ * Glaze firing results with a photo, newest first: the gallery and the
+ * catalogue. A reglazed piece shows once per firing, each with the glazes on
+ * it at the time.
  */
-export async function recentResults(limit = 8): Promise<ResultCard[]> {
+export async function catalogueResults(f: CatalogueFilters = {}): Promise<ResultCard[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("project_steps")
-    .select(`id, happened_on, created_at,
-      firing:firings!project_steps_firing_id_fkey!inner(firing_type),
-      photos:step_photos!inner(url, position),
-      project:projects!project_steps_project_id_fkey!inner(id, title, status, visibility,
-        owner:profiles!projects_owner_id_fkey(${PERSON}))`)
-    .eq("kind", "firing")
-    .eq("firing.firing_type", "glaze")
-    .eq("project.visibility", "public")
-    .order("happened_on", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  type Row = {
-    id: string;
-    photos: { url: string; position: number }[];
-    project: ResultCard["project"] & { owner: Person };
-  };
-  const rows = (data ?? []) as unknown as Row[];
+  const { data } = await supabase.rpc("catalogue", {
+    p_glazes: (f.glazes ?? []).filter((id) => UUID.test(id)),
+    p_mine: !!f.mine,
+    p_cone: f.cone || null,
+    p_atmosphere: f.atmosphere || null,
+    p_clay: f.clay && UUID.test(f.clay) ? f.clay : null,
+    p_limit: f.limit ?? 24,
+    p_offset: f.offset ?? 0,
+  });
+  const rows = (data ?? []) as ResultRow[];
   if (!rows.length) return [];
 
-  const { data: results } = await supabase
-    .from("firing_results")
-    .select("step_id, glaze_ids, glaze_firing_number")
-    .in("step_id", rows.map((r) => r.id));
-  const byStep = new Map((results ?? []).map((r) => [r.step_id as string, r as { glaze_ids: string[]; glaze_firing_number: number }]));
-  const ids = [...new Set((results ?? []).flatMap((r) => r.glaze_ids as string[]))];
-  const { data: glazes } = ids.length ? await supabase.from("glazes").select(REF).in("id", ids) : { data: [] };
+  const glazeIds = [...new Set(rows.flatMap((r) => r.glaze_ids))];
+  const ownerIds = [...new Set(rows.map((r) => r.owner_id))];
+  const [{ data: glazes }, { data: owners }] = await Promise.all([
+    supabase.from("glazes").select(REF).in("id", glazeIds),
+    supabase.from("profiles").select(PERSON).in("id", ownerIds),
+  ]);
   const glazeById = new Map(((glazes ?? []) as unknown as RawRef[]).map((g) => [g.id, toRef(g)!]));
+  const ownerById = new Map(((owners ?? []) as unknown as Person[]).map((o) => [o.id, o]));
 
-  return rows.map((r) => {
-    const res = byStep.get(r.id);
-    const { owner, ...project } = r.project;
-    return {
-      stepId: r.id,
-      photo: [...r.photos].sort((a, b) => a.position - b.position)[0].url,
-      glazes: (res?.glaze_ids ?? []).flatMap((id) => glazeById.get(id) ?? []),
-      reglaze: (res?.glaze_firing_number ?? 1) > 1,
-      project: { id: project.id, title: project.title, status: project.status },
+  return rows.flatMap((r) => {
+    const owner = ownerById.get(r.owner_id);
+    if (!owner) return [];
+    return [{
+      stepId: r.step_id,
+      photo: r.photo_url,
+      glazes: r.glaze_ids.flatMap((id) => glazeById.get(id) ?? []),
+      reglaze: r.glaze_firing_number > 1,
+      project: { id: r.project_id, title: r.title, status: r.project_status },
       owner,
-    };
+    }];
   });
+}
+
+/** The newest results, for the home page. */
+export function recentResults(limit = 8) {
+  return catalogueResults({ limit });
+}
+
+/** Catalog items by id, for labelling filters. */
+export async function catalogRefs(type: "glazes" | "clays", ids: string[]): Promise<CatalogRef[]> {
+  const valid = ids.filter((id) => UUID.test(id));
+  if (!valid.length) return [];
+  const supabase = await createClient();
+  const { data } = await supabase.from(type === "glazes" ? "glazes" : "clay_bodies").select(REF).in("id", valid);
+  const byId = new Map(((data ?? []) as unknown as RawRef[]).map((r) => [r.id, toRef(r)!]));
+  return valid.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** Glaze ids in the collections a member has joined (what they "have"). */
+export async function myGlazeCount(userId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data: memberships } = await supabase.from("collection_members").select("collection_id").eq("user_id", userId);
+  const ids = (memberships ?? []).map((m) => m.collection_id);
+  if (!ids.length) return 0;
+  const { count } = await supabase
+    .from("collection_glazes")
+    .select("glaze_id", { count: "exact", head: true })
+    .in("collection_id", ids)
+    .eq("retired", false);
+  return count ?? 0;
 }
 
 export function refLabel(r: Pick<CatalogRef, "brand" | "code" | "name"> & { line?: string | null }) {

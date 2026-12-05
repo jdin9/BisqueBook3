@@ -23,12 +23,13 @@ export default async function EditRecipe({ params, searchParams }: PageProps<"/r
       <h1 className="font-display text-3xl font-bold">Edit recipe</h1>
       {inUse && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          This recipe is used in a project, so it can&apos;t be deleted. Remove it from those glaze layers first.
+          This is used in a project, so it can&apos;t be deleted. Change it in those projects first.
         </p>
       )}
-      <div className="card"><RecipeForm recipe={recipe} /></div>
+      <div className="card"><RecipeForm recipe={recipe} type={recipe.type} /></div>
       <form action={deleteRecipe} className="card flex flex-wrap items-center justify-between gap-3">
         <input type="hidden" name="id" value={recipe.id} />
+        <input type="hidden" name="type" value={recipe.type} />
         <p className="text-sm text-muted">Delete this recipe? You can only delete it while no project uses it.</p>
         <ConfirmButton message="Delete this recipe?" className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
           Delete

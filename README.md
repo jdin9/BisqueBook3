@@ -45,12 +45,17 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - "Can't find it?" in the glaze and clay pickers: members add a missing item (usable straight away, marked Unverified) or, for glazes, their own recipe. Admins approve, edit or merge new items under Admin → Review; merging moves projects and collections to the existing item
 - Collection owners and editors also get "Can't find it?" on the collection's add page (glazes and clay bodies): the new item goes into the catalog as Unverified and straight onto the shelf
 - Members suggest glazes or clay bodies for a collection they've joined (/collections/[id]/suggest), including ones they add with "Can't find it?"; owners and editors see Suggestions on the collection page (and a count on the header's Collections link) and add or dismiss them
-- Custom recipes live in the glaze catalog under the "Custom recipe" brand (line "by @username"), with optional ingredients; each has a page at /recipes/[id], and members manage theirs under My recipes
+- Custom recipes, for glazes and for clay (stained clay bodies, wild clay), live in the catalog under the "Custom recipe" brand (line "by @username"), with optional ingredients or notes; each has a page at /recipes/[id], and members manage theirs under My recipes
 - Reglazes: each glaze firing is its own result, made of every glaze layer logged before it. Blue Rutile + Iron Lustre fired, then Sangria added and fired again, gives two results, and both count (the `firing_results` view)
 - Studio firings: a collection's owner and editors save its standard firings (e.g. "Studio bisque, cone 04", "Glaze, cone 6"); members of the collection pick one when logging a firing and the cone, atmosphere, kiln and schedule fill in
 - Firings are their own records, ready for studio kiln loads later; a catalog item used in a project can't be deleted, only discontinued
 
-Next: "I can't find it" and custom recipes, then the catalogue and matching.
+**Milestone 4: Catalogue and matching** (in progress)
+
+- /catalogue: every glaze firing with a photo, newest first. Filter by glazes (up to 6; a combination shows pieces that used all of them, in any order, with or without others), cone and atmosphere; signed-in members can tick "Only glazes I have" (glazes on the non-retired shelves of the collections they've joined). The `catalogue()` database function does the matching
+- Visitors see the photos everywhere, but a project's details (clay, layers, firings, notes) and recipe ingredients need an account. This is a sign-up nudge in the pages, not a privacy setting: public projects stay readable through the API
+
+Next: save results, "Try this combo", and glaze pages showing every result that used the glaze.
 
 ### Making someone an admin
 

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { ProjectCard } from "@/components/projects/project-card";
 import { getCurrentProfile } from "@/lib/profile";
-import { getRecipe, projectsUsingGlaze } from "@/lib/recipes";
+import { getRecipe, projectsUsing } from "@/lib/recipes";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
   const r = await getRecipe((await params).id);
@@ -15,7 +15,8 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const { id } = await params;
   const [recipe, viewer, sp] = await Promise.all([getRecipe(id), getCurrentProfile(), searchParams]);
   if (!recipe) notFound();
-  const projects = await projectsUsingGlaze(recipe.id);
+  const projects = await projectsUsing(recipe.type, recipe.id);
+  const clay = recipe.type === "clays";
   const isOwner = !!viewer && viewer.id === recipe.owner?.id;
   const owner = recipe.owner;
 
@@ -26,7 +27,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
 
       <section className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          Custom {recipe.kind === "underglaze" ? "underglaze" : "glaze"} recipe
+          {clay ? `Own clay · ${recipe.kind}` : `Custom ${recipe.kind === "underglaze" ? "underglaze" : "glaze"} recipe`}
           {recipe.cones.length > 0 && ` · ${recipe.cones.map((c) => `Δ${c}`).join(" ")}`}
         </p>
         <h1 className="font-display text-3xl font-bold sm:text-4xl">{recipe.name}</h1>
@@ -42,8 +43,16 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
       </section>
 
       <section className="card space-y-2">
-        <h2 className="font-display text-xl font-bold">Recipe</h2>
-        {recipe.recipe ? (
+        <h2 className="font-display text-xl font-bold">{clay ? "Recipe or how it was made" : "Recipe"}</h2>
+        {!viewer ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">Join the Mudroom (it&apos;s free) to see the recipe.</p>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/sign-up?next=/recipes/${recipe.id}`} className="btn-primary text-sm">Join to see it</Link>
+              <Link href={`/sign-in?next=/recipes/${recipe.id}`} className="btn-secondary text-sm">Sign in</Link>
+            </div>
+          </div>
+        ) : recipe.recipe ? (
           <pre className="whitespace-pre-wrap font-mono text-sm">{recipe.recipe}</pre>
         ) : (
           <p className="text-sm text-muted">{isOwner ? "No ingredients written down yet." : "The maker hasn't shared the ingredients."}</p>
@@ -65,7 +74,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
 
       <p className="border-t border-line pt-4 text-xs text-muted">
         Recipes are shared by members and aren&apos;t tested by the Mudroom. Wear a mask when handling dry
-        materials, and never assume a glaze is food safe without testing it.
+        materials, and never assume a glaze is food safe without testing it.{clay && " Test wild clay in a small firing before trusting it in a full kiln."}
       </p>
     </div>
   );
