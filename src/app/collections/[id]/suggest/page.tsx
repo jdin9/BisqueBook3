@@ -28,7 +28,7 @@ export default async function SuggestPage({ params, searchParams }: PageProps<"/
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href={`/collections/${c.id}`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
+      <Link href={`/collections/${c.id}${type === "clays" ? "?tab=clays" : ""}`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold">Suggest {type === "glazes" ? "a glaze" : "a clay body"}</h1>

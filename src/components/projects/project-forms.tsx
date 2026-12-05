@@ -429,7 +429,7 @@ export function FiringPresetForm({
       <FormMessage error={state.error} />
       <div className="flex flex-wrap gap-3">
         <SubmitButton className="btn-primary">{preset ? "Save changes" : "Add studio firing"}</SubmitButton>
-        <Link href={`/collections/${collectionId}#firings`} className="btn-secondary">Cancel</Link>
+        <Link href={`/collections/${collectionId}?tab=firings`} className="btn-secondary">Cancel</Link>
       </div>
     </form>
   );

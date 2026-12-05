@@ -11,6 +11,12 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { ItemList } from "@/components/collections/item-list";
 import { SubmitButton } from "@/components/form-bits";
 
+const TABS = [
+  { key: "glazes", label: "Glazes" },
+  { key: "clays", label: "Clay bodies" },
+  { key: "firings", label: "Firings" },
+] as const;
+
 export async function generateMetadata({ params }: PageProps<"/collections/[id]">): Promise<Metadata> {
   const c = await getCollection((await params).id);
   return { title: c ? c.name : "Collection not found" };
@@ -19,6 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/collections/[id]"
 export default async function CollectionPage({ params, searchParams }: PageProps<"/collections/[id]">) {
   const { id } = await params;
   const sp = await searchParams;
+  const tab = sp.tab === "clays" || sp.tab === "firings" ? sp.tab : "glazes";
   const [c, profile] = await Promise.all([getCollection(id), getCurrentProfile()]);
   if (!c) notFound();
   const [{ isOwner, canEdit, isMember }, presets] = await Promise.all([
@@ -127,11 +134,26 @@ export default async function CollectionPage({ params, searchParams }: PageProps
         </p>
       )}
 
-      {(["glazes", "clays"] as const).map((type) => {
+      <nav aria-label="Collection" className="flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((t) => {
+          const n = t.key === "glazes" ? active(c.glazeItems) : t.key === "clays" ? active(c.clayItems) : presets.length;
+          const on = t.key === tab;
+          return (
+            <Link key={t.key} href={`/collections/${c.id}${t.key === "glazes" ? "" : `?tab=${t.key}`}`} scroll={false}
+              aria-current={on ? "page" : undefined}
+              className={`-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold sm:text-base ${on ? "border-brand text-brand-dark" : "border-transparent text-muted hover:text-foreground"}`}>
+              {t.label} <span className="font-normal text-muted">{n}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {tab !== "firings" && (() => {
+        const type = tab;
         const items = type === "glazes" ? c.glazeItems : c.clayItems;
         const title = type === "glazes" ? "Glazes" : "Clay bodies";
         return (
-          <section key={type} className="space-y-4">
+          <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-2xl font-bold">
                 {title} <span className="text-lg font-normal text-muted">{active(items)}</span>
@@ -156,9 +178,9 @@ export default async function CollectionPage({ params, searchParams }: PageProps
             )}
           </section>
         );
-      })}
+      })()}
 
-      <section id="firings" className="scroll-mt-24 space-y-4">
+      {tab === "firings" && <section id="firings" className="scroll-mt-24 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold">
@@ -197,7 +219,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
             ))}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

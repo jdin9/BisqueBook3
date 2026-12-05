@@ -86,7 +86,7 @@ export function CatalogPicker({
   allowAdd?: boolean;
 }) {
   const [chosen, setChosen] = useState<PickerItem | null>(initial);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<false | "product" | "recipe">(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ query: string; items: PickerItem[] }>({ query: "", items: [] });
   const noun = type === "glazes" ? "glaze" : "clay body";
@@ -186,15 +186,10 @@ export function CatalogPicker({
         {loading && results.length === 0 && <p className="px-3 py-3 text-sm text-muted">Searching…</p>}
       </div>
       {!allowAdd ? null : adding ? (
-        <AddMissing type={type} brands={brands} query={query} onCancel={() => setAdding(false)}
+        <AddMissing type={type} brands={brands} query={query} initialMode={adding} onCancel={() => setAdding(false)}
           onAdded={(item) => { setAdding(false); setChosen(item); setQ(""); }} />
       ) : (
-        <p className="mt-2 text-sm text-muted">
-          Can&apos;t find it?{" "}
-          <button type="button" onClick={() => setAdding(true)} className="font-semibold text-brand hover:underline">
-            Add {type === "glazes" ? "a glaze or your own recipe" : "a clay body"}
-          </button>
-        </p>
+        <AddChoices type={type} onChoose={setAdding} />
       )}
     </div>
   );
@@ -203,10 +198,28 @@ export function CatalogPicker({
 const SELECT_CONES = CONES;
 
 /** "Can't find it?": add a missing glaze or clay body, or (for glazes) your own recipe. */
+/** The two ways in: a product that isn't in the catalog, or (glazes) the member's own recipe. */
+export function AddChoices({ type, onChoose }: { type: "glazes" | "clays"; onChoose: (mode: "product" | "recipe") => void }) {
+  const button = "rounded-full border border-brand px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-soft";
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <button type="button" onClick={() => onChoose("product")} className={button}>
+        + Add a missing {type === "glazes" ? "glaze" : "clay body"}
+      </button>
+      {type === "glazes" && (
+        <button type="button" onClick={() => onChoose("recipe")} className={button}>
+          + Add your own recipe
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function AddMissing({
   type,
   brands,
   query,
+  initialMode = "product",
   onAdded,
   onCancel,
   submitLabel = { product: "Add and use it", recipe: "Save recipe and use it" },
@@ -217,8 +230,9 @@ export function AddMissing({
   onAdded: (item: PickerItem) => void | Promise<void>;
   onCancel: () => void;
   submitLabel?: { product: string; recipe: string };
+  initialMode?: "product" | "recipe";
 }) {
-  const [mode, setMode] = useState<"product" | "recipe">("product");
+  const [mode, setMode] = useState<"product" | "recipe">(initialMode);
   const [brand, setBrand] = useState("");
   const [code, setCode] = useState("");
   const [name, setName] = useState(query);

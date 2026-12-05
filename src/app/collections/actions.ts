@@ -237,7 +237,7 @@ export async function saveFiringPreset(_prev: FormState, formData: FormData): Pr
   if (error || !data?.length) return { error: "Only the owner and editors can change studio firings.", fields };
 
   revalidatePath(`/collections/${id}`);
-  redirect(`/collections/${id}#firings`);
+  redirect(`/collections/${id}?tab=firings`);
 }
 
 export async function deleteFiringPreset(formData: FormData): Promise<void> {
@@ -246,7 +246,7 @@ export async function deleteFiringPreset(formData: FormData): Promise<void> {
   const { supabase } = await requireMember(`/collections/${id}`);
   if (UUID.test(presetId)) await supabase.from("collection_firings").delete().eq("id", presetId).eq("collection_id", id);
   revalidatePath(`/collections/${id}`);
-  redirect(`/collections/${id}#firings`);
+  redirect(`/collections/${id}?tab=firings`);
 }
 
 // ---------------------------------------------------------------------------

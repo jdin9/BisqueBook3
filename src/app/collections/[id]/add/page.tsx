@@ -70,7 +70,7 @@ export default async function AddItemsPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="space-y-6">
-      <Link href={`/collections/${c.id}`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
+      <Link href={`/collections/${c.id}${type === "clays" ? "?tab=clays" : ""}`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
 
       {sp.new && (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
@@ -119,7 +119,7 @@ export default async function AddItemsPage({ params, searchParams }: PageProps<"
       {typeof sp.added === "string" && (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Added {sp.added} {noun} (any already in the collection were kept as they were).{" "}
-          <Link href={`/collections/${c.id}`} className="font-semibold underline">See the collection</Link>
+          <Link href={`/collections/${c.id}${type === "clays" ? "?tab=clays" : ""}`} className="font-semibold underline">See the collection</Link>
         </p>
       )}
       {typeof sp.failed === "string" && (

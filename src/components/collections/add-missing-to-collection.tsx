@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addItem } from "@/app/collections/actions";
-import { AddMissing, type PickerItem } from "@/components/projects/catalog-picker";
+import { AddChoices, AddMissing, type PickerItem } from "@/components/projects/catalog-picker";
 import { shortLabel } from "@/lib/catalog";
 
 type Brand = { id: string; name: string };
@@ -22,7 +22,7 @@ export function AddMissingToCollection({
   query: string;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<false | "product" | "recipe">(false);
   const [added, setAdded] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,24 +47,25 @@ export function AddMissingToCollection({
       {added.map((a) => (
         <p key={a} role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Added {a} to the collection.{" "}
-          <Link href={`/collections/${collectionId}`} className="font-semibold underline">See the collection</Link>
+          <Link href={`/collections/${collectionId}${type === "clays" ? "?tab=clays" : ""}`} className="font-semibold underline">See the collection</Link>
         </p>
       ))}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
       {open ? (
-        <AddMissing key={added.length} type={type} brands={brands} query={query} onAdded={onAdded} onCancel={() => setOpen(false)}
+        <AddMissing key={added.length} type={type} brands={brands} query={query} initialMode={open}
+          onAdded={onAdded} onCancel={() => setOpen(false)}
           submitLabel={{ product: "Add to the collection", recipe: "Save recipe and add it" }} />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <p className="text-sm">
-            <span className="font-semibold">Can&apos;t find it?</span>{" "}
+            <span className="font-semibold">Not in the catalog?</span>{" "}
             <span className="text-muted">
-              Add {type === "glazes" ? "a glaze, underglaze or your own recipe" : "a clay body"} that isn&apos;t in the catalog yet.
+              {type === "glazes"
+                ? "Add a glaze or underglaze that's missing, or a glaze you mix yourself."
+                : "Add a clay body that's missing."}
             </span>
           </p>
-          <button type="button" onClick={() => setOpen(true)} className="btn-secondary text-sm">
-            Add {type === "glazes" ? "a missing glaze" : "a missing clay body"}
-          </button>
+          <AddChoices type={type} onChoose={setOpen} />
         </div>
       )}
     </div>

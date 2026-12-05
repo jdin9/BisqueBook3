@@ -20,7 +20,7 @@ export default async function EditFiringPreset({ params }: PageProps<"/collectio
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href={`/collections/${c.id}#firings`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
+      <Link href={`/collections/${c.id}?tab=firings`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
       <h1 className="font-display text-3xl font-bold">Edit studio firing</h1>
       <div className="card">
         <FiringPresetForm collectionId={c.id} preset={preset} />
