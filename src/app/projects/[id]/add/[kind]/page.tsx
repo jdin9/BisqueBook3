@@ -30,6 +30,7 @@ export default async function AddStep({ params }: PageProps<"/projects/[id]/add/
       }
     : {};
 
+  const reglaze = project.steps.some((s) => s.kind === "firing" && s.firing?.firing_type === "glaze");
   const presets = kind === "firing"
     ? (await presetsForMember(viewer.id)).map((p) => ({ ...p, summary: presetSummary(p) }))
     : [];
@@ -38,6 +39,12 @@ export default async function AddStep({ params }: PageProps<"/projects/[id]/add/
     <div className="mx-auto max-w-2xl space-y-6">
       <Link href={`/projects/${project.id}`} className="text-sm text-muted hover:text-foreground">← {project.title}</Link>
       <h1 className="font-display text-3xl font-bold">{TITLES[kind]}</h1>
+      {kind === "glaze" && reglaze && (
+        <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">
+          This piece has already been glaze fired, so this layer is a reglaze. It goes on top of the earlier
+          layers, and the earlier firing keeps its own result and photos.
+        </p>
+      )}
       <div className="card">
         <StepForm kind={kind} projectId={project.id} userId={viewer.id} brands={brands} glazePicks={glazePicks} presets={presets} saved={saved} />
       </div>

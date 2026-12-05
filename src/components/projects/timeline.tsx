@@ -25,6 +25,10 @@ function firingTitle(step: Step) {
 
 export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; projectId: string; canEdit: boolean }) {
   const layerOf = (i: number) => steps.slice(0, i + 1).filter((s) => s.kind === "glaze").length;
+  const isGlazeFiring = (s: Step) => s.kind === "firing" && s.firing?.firing_type === "glaze";
+  // A layer after a glaze firing is a reglaze; a glaze firing's result is every layer before it.
+  const firedBefore = (i: number) => steps.slice(0, i).filter(isGlazeFiring).length;
+  const layersBefore = (i: number) => steps.slice(0, i).filter((s) => s.kind === "glaze" && s.glaze);
   return (
     <ol className="relative space-y-6 border-l-2 border-line pl-6 sm:pl-8">
       {steps.map((step, i) => {
@@ -33,7 +37,11 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
             <span className={`absolute -left-[33px] top-1.5 size-4 rounded-full ring-4 ring-background sm:-left-[41px] ${KIND_DOT[step.kind]}`} aria-hidden />
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                {step.kind === "glaze" ? `Layer ${layerOf(i)}` : KIND_LABEL[step.kind]} · {formatDate(step.happened_on)}
+                {step.kind === "glaze"
+                  ? `Layer ${layerOf(i)}${firedBefore(i) ? " · reglaze" : ""}`
+                  : isGlazeFiring(step) && firedBefore(i)
+                    ? `Reglaze firing${firedBefore(i) > 1 ? ` ${firedBefore(i)}` : ""}`
+                    : KIND_LABEL[step.kind]} · {formatDate(step.happened_on)}
               </p>
               {canEdit && (
                 <div className="flex items-center gap-3 text-xs">
@@ -75,6 +83,14 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
             {step.kind === "firing" && step.firing && (
               <div className="mt-1">
                 <p className="font-display text-lg font-bold">{firingTitle(step)}</p>
+                {isGlazeFiring(step) && (
+                  <p className="text-sm">
+                    <span className="text-muted">On the piece: </span>
+                    {layersBefore(i).length
+                      ? layersBefore(i).map((l) => refLabel(l.glaze!)).join(" + ")
+                      : <span className="text-muted">no glaze layers logged before this firing</span>}
+                  </p>
+                )}
                 <p className="text-sm text-muted">
                   {[
                     step.firing.atmosphere && cap(step.firing.atmosphere),

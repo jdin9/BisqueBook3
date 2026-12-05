@@ -31,14 +31,14 @@ export default async function MyProjects({ searchParams }: PageProps<"/projects"
           <p className="font-display text-lg font-bold">Nothing on the wheel yet</p>
           <p className="text-sm text-muted">
             Start a project for a piece you&apos;re making now. Add a photo, then glaze layers and firings as
-            they happen. When it comes out of the kiln, mark it complete to share it.
+            they happen. When it comes out of the kiln, mark it complete.
           </p>
           <Link href="/projects/new" className="btn-primary mt-2">Start your first project</Link>
         </div>
       ) : (
         <>
-          <ProjectGrid title="In progress" projects={inProgress} empty="Nothing in progress." />
-          <ProjectGrid title="Completed" projects={done} empty="Completed pieces show here, and in the catalogue for everyone to see." />
+          <ProjectGrid title="Work in progress" projects={inProgress} empty="Nothing in progress." />
+          <ProjectGrid title="Completed" projects={done} empty="Pieces you mark complete show here." />
         </>
       )}
     </div>

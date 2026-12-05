@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ProjectSummary } from "@/lib/projects";
 
-export function ProjectCard({ p, showOwner = true, showStatus = false }: { p: ProjectSummary; showOwner?: boolean; showStatus?: boolean }) {
+export function ProjectCard({ p, showOwner = true }: { p: ProjectSummary; showOwner?: boolean }) {
   return (
     <Link href={`/projects/${p.id}`} className="group block">
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-brand-soft">
@@ -11,9 +11,9 @@ export function ProjectCard({ p, showOwner = true, showStatus = false }: { p: Pr
         ) : (
           <div className="flex size-full items-center justify-center text-4xl text-brand/30" aria-hidden>◍</div>
         )}
-        {showStatus && p.status === "in_progress" && (
+        {p.status === "in_progress" && (
           <span className="absolute left-2 top-2 rounded-full bg-surface/90 px-2 py-0.5 text-xs font-semibold text-brand-dark">
-            In progress
+            Work in progress
           </span>
         )}
       </div>

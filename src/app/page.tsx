@@ -3,13 +3,13 @@ import { getCurrentProfile } from "@/lib/profile";
 import { getCommunitySnapshot } from "@/lib/community";
 import { Avatar } from "@/components/avatar";
 import { ProjectCard } from "@/components/projects/project-card";
-import { completedProjects } from "@/lib/projects";
+import { publicProjects } from "@/lib/projects";
 
 export default async function Home() {
   const [profile, { memberCount, recentMembers }, fresh] = await Promise.all([
     getCurrentProfile(),
     getCommunitySnapshot(),
-    completedProjects({ limit: 8 }),
+    publicProjects({ limit: 8 }),
   ]);
 
   return (
@@ -55,7 +55,7 @@ export default async function Home() {
       {/* The gallery */}
       <section>
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-2xl font-bold">Fresh from the kiln</h2>
+          <h2 className="font-display text-2xl font-bold">Fresh from the studio</h2>
         </div>
 
         {fresh.length > 0 ? (

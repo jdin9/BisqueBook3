@@ -6,7 +6,7 @@ import { getCurrentProfile, getProfileByUsername } from "@/lib/profile";
 import { collectionsFor } from "@/lib/collections";
 import { CollectionCard } from "@/components/collections/collection-card";
 import { ProjectCard } from "@/components/projects/project-card";
-import { completedProjects } from "@/lib/projects";
+import { publicProjects } from "@/lib/projects";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -21,7 +21,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   if (!profile) notFound();
   const [collections, projects] = await Promise.all([
     collectionsFor(profile.id),
-    completedProjects({ ownerId: profile.id, limit: 60 }),
+    publicProjects({ ownerId: profile.id, limit: 60 }),
   ]);
 
   const isMe = viewer?.id === profile.id;
@@ -52,14 +52,14 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
           <h2 className="font-display text-2xl font-bold">
             Projects <span className="text-lg font-normal text-muted">{projects.length}</span>
           </h2>
-          {isMe && <Link href="/projects" className="text-sm font-semibold text-brand hover:underline">My projects, including in progress →</Link>}
+          {isMe && <Link href="/projects" className="text-sm font-semibold text-brand hover:underline">My projects →</Link>}
         </div>
         {projects.length === 0 ? (
           <div className="card text-sm text-muted">
             {isMe ? (
-              <>Finished pieces show here. <Link href="/projects/new" className="text-brand underline">Start a project</Link> to log one.</>
+              <>Your pieces show here. <Link href="/projects/new" className="text-brand underline">Start a project</Link> to log one.</>
             ) : (
-              "No finished pieces yet."
+              "No pieces yet."
             )}
           </div>
         ) : (

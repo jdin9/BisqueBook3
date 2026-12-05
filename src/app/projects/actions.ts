@@ -226,6 +226,11 @@ async function deleteUnusedFirings(supabase: Supabase, ids: (string | null)[]) {
   }
 }
 
+/** Marks the project as recently active, so it rises in the gallery. */
+async function touch(supabase: Supabase, projectId: string) {
+  await supabase.from("projects").update({ updated_at: new Date().toISOString() }).eq("id", projectId);
+}
+
 /** Adds a step (no step_id) or saves changes to one (step_id). Kind: glaze, firing or note. */
 export async function saveStep(_prev: FormState, formData: FormData): Promise<FormState> {
   const projectId = uuid(formData, "project_id");
@@ -304,7 +309,9 @@ export async function saveStep(_prev: FormState, formData: FormData): Promise<Fo
   const photoError = await addPhotos(supabase, userId, projectId, id!, paths, count ?? 0);
   if (photoError) return { error: "Saved, but the photos couldn't be attached. Please try adding them again." };
 
+  await touch(supabase, projectId);
   revalidatePath(back);
+  revalidatePath("/");
   redirect(`${back}#step-${id}`);
 }
 
@@ -325,6 +332,7 @@ export async function deleteStep(formData: FormData): Promise<void> {
   if (gone?.length) {
     await removeFiles(supabase, (photos ?? []).map((p) => p.path));
     await deleteUnusedFirings(supabase, gone.map((g) => g.firing_id));
+    await touch(supabase, projectId);
   }
   revalidatePath(`/projects/${projectId}`);
   redirect(`/projects/${projectId}`);

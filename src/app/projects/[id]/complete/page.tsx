@@ -22,8 +22,8 @@ export default async function CompleteProject({ params }: PageProps<"/projects/[
         <h1 className="font-display text-3xl font-bold">{done ? "Change the main photo" : "Mark complete"}</h1>
         {!done && (
           <p className="mt-1 text-muted">
-            Once it&apos;s complete, the project is public: it shows on your profile and in the catalogue, so
-            others can see what you made with these glazes. You can keep adding to it afterwards.
+            Pick the photo that shows how it turned out. It becomes the main photo, and the piece is shown as
+            finished instead of a work in progress. You can still add to it afterwards, for example a reglaze.
           </p>
         )}
       </div>

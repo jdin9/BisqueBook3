@@ -127,6 +127,37 @@ export function allPhotos(p: Project): (Photo & { step: Step })[] {
   return p.steps.flatMap((step) => step.photos.map((ph) => ({ ...ph, step })));
 }
 
+export type FiringResult = {
+  step: Step;
+  /** 1 for the first glaze firing, 2 for the first reglaze firing, and so on. */
+  number: number;
+  /** Every glaze layer on the piece at this firing, in the order applied. */
+  layers: Step[];
+  /** Layers added since the previous glaze firing (all of them for the first). */
+  added: Step[];
+};
+
+/**
+ * Glaze firings and what was on the piece for each. A reglaze stacks on the
+ * earlier layers, so each firing is its own result: Blue Rutile + Iron Lustre,
+ * then Blue Rutile + Iron Lustre + Sangria.
+ */
+export function firingResults(p: Project): FiringResult[] {
+  const results: FiringResult[] = [];
+  const layers: Step[] = [];
+  let added: Step[] = [];
+  for (const step of p.steps) {
+    if (step.kind === "glaze" && step.glaze) {
+      layers.push(step);
+      added.push(step);
+    } else if (step.kind === "firing" && step.firing?.firing_type === "glaze") {
+      results.push({ step, number: results.length + 1, layers: [...layers], added });
+      added = [];
+    }
+  }
+  return results;
+}
+
 /** The hero photo: the chosen one, else the last photo from a firing, else the last photo. */
 export function heroPhoto(p: Project): Photo | null {
   const photos = allPhotos(p);
@@ -157,22 +188,21 @@ export async function projectsOwnedBy(userId: string): Promise<ProjectSummary[]>
     .from("projects")
     .select(SUMMARY)
     .eq("owner_id", userId)
-    .order("created_at", { ascending: false })
+    .order("updated_at", { ascending: false })
     .order("created_at", { referencedTable: "photos", ascending: false })
     .limit(1, { referencedTable: "photos" });
   return ((data ?? []) as unknown as RawSummary[]).map(toSummary);
 }
 
-/** Completed public projects, newest first; optionally one member's. */
-export async function completedProjects({ ownerId, limit = 24 }: { ownerId?: string; limit?: number } = {}) {
+/** Public projects (work in progress and complete), most recently active first; optionally one member's. */
+export async function publicProjects({ ownerId, limit = 24 }: { ownerId?: string; limit?: number } = {}) {
   if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
   let query = supabase
     .from("projects")
     .select(SUMMARY)
-    .eq("status", "complete")
     .eq("visibility", "public")
-    .order("completed_at", { ascending: false })
+    .order("updated_at", { ascending: false })
     .order("created_at", { referencedTable: "photos", ascending: false })
     .limit(1, { referencedTable: "photos" })
     .limit(limit);

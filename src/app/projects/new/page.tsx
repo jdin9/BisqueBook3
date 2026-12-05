@@ -19,7 +19,7 @@ export default async function NewProject() {
       <Link href="/projects" className="text-sm text-muted hover:text-foreground">← My projects</Link>
       <div>
         <h1 className="font-display text-3xl font-bold">Start a project</h1>
-        <p className="mt-1 text-muted">Only you can see it until you mark it complete.</p>
+        <p className="mt-1 text-muted">Others can follow along as a work in progress until you mark it complete.</p>
       </div>
       <div className="card">
         <NewProjectForm userId={viewer.id} brands={brands} clayPicks={clayPicks} />
