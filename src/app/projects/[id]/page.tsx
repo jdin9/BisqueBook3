@@ -5,7 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
-import { firingResults, getProject, heroPhoto, refLabel } from "@/lib/projects";
+import { firingResults, getProject, glazeList, heroPhoto, refLabel } from "@/lib/projects";
 import { reopenProject } from "@/app/projects/actions";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
@@ -100,7 +100,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                           {r.number === 1 ? "First firing" : r.number === 2 ? "Reglaze" : `Reglaze ${r.number - 1}`}
                         </a>
                         <p className="text-muted">
-                          {r.layers.length ? r.layers.map((l) => refLabel(l.glaze!)).join(" + ") : "No glaze layers logged"}
+                          {r.layers.length ? glazeList(r.layers.map((l) => l.glaze!)) : "No glaze layers logged"}
                         </p>
                       </li>
                     ))}
@@ -108,7 +108,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                   {unfired.length > 0 && (
                     <p className="mt-2 text-muted">
                       <span className="text-xs font-semibold uppercase tracking-wide">Not fired yet: </span>
-                      {unfired.map((l) => refLabel(l.glaze!)).join(" + ")}
+                      {glazeList(unfired.map((l) => l.glaze!))}
                     </p>
                   )}
                 </dd>

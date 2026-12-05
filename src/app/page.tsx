@@ -2,14 +2,14 @@ import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { getCommunitySnapshot } from "@/lib/community";
 import { Avatar } from "@/components/avatar";
-import { ProjectCard } from "@/components/projects/project-card";
-import { publicProjects } from "@/lib/projects";
+import { ResultCard } from "@/components/projects/result-card";
+import { recentResults } from "@/lib/projects";
 
 export default async function Home() {
   const [profile, { memberCount, recentMembers }, fresh] = await Promise.all([
     getCurrentProfile(),
     getCommunitySnapshot(),
-    publicProjects({ limit: 8 }),
+    recentResults(12),
   ]);
 
   return (
@@ -60,7 +60,7 @@ export default async function Home() {
 
         {fresh.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {fresh.map((p) => <ProjectCard key={p.id} p={p} />)}
+            {fresh.map((r) => <ResultCard key={r.stepId} r={r} />)}
           </div>
         ) : (
           <div className="relative mt-4">

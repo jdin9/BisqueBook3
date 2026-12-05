@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Step } from "@/lib/projects";
-import { refLabel } from "@/lib/projects";
+import { glazeList, refLabel } from "@/lib/projects";
 import { deleteStep } from "@/app/projects/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 
@@ -87,7 +87,7 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
                   <p className="text-sm">
                     <span className="text-muted">On the piece: </span>
                     {layersBefore(i).length
-                      ? layersBefore(i).map((l) => refLabel(l.glaze!)).join(" + ")
+                      ? glazeList(layersBefore(i).map((l) => l.glaze!))
                       : <span className="text-muted">no glaze layers logged before this firing</span>}
                   </p>
                 )}

@@ -268,6 +268,77 @@ export async function quickPicks(userId: string, type: "glazes" | "clays"): Prom
   );
 }
 
+/** Glaze layers as one line; repeated coats of the same glaze in a row read "×2". */
+export function glazeList(refs: Pick<CatalogRef, "id" | "brand" | "code" | "name">[]) {
+  const groups: { ref: (typeof refs)[number]; n: number }[] = [];
+  for (const r of refs) {
+    const last = groups.at(-1);
+    if (last && last.ref.id === r.id) last.n++;
+    else groups.push({ ref: r, n: 1 });
+  }
+  return groups.map((g) => refLabel(g.ref) + (g.n > 1 ? ` ×${g.n}` : "")).join(" + ");
+}
+
+export type ResultCard = {
+  stepId: string;
+  photo: string;
+  glazes: CatalogRef[];
+  reglaze: boolean;
+  project: { id: string; title: string; status: "in_progress" | "complete" };
+  owner: Person;
+};
+
+/**
+ * The gallery: one card per glaze firing with a photo, newest first. A reglazed
+ * piece shows once per firing, each with the glazes on it at the time.
+ */
+export async function recentResults(limit = 8): Promise<ResultCard[]> {
+  if (!isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("project_steps")
+    .select(`id, happened_on, created_at,
+      firing:firings!project_steps_firing_id_fkey!inner(firing_type),
+      photos:step_photos!inner(url, position),
+      project:projects!project_steps_project_id_fkey!inner(id, title, status, visibility,
+        owner:profiles!projects_owner_id_fkey(${PERSON}))`)
+    .eq("kind", "firing")
+    .eq("firing.firing_type", "glaze")
+    .eq("project.visibility", "public")
+    .order("happened_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  type Row = {
+    id: string;
+    photos: { url: string; position: number }[];
+    project: ResultCard["project"] & { owner: Person };
+  };
+  const rows = (data ?? []) as unknown as Row[];
+  if (!rows.length) return [];
+
+  const { data: results } = await supabase
+    .from("firing_results")
+    .select("step_id, glaze_ids, glaze_firing_number")
+    .in("step_id", rows.map((r) => r.id));
+  const byStep = new Map((results ?? []).map((r) => [r.step_id as string, r as { glaze_ids: string[]; glaze_firing_number: number }]));
+  const ids = [...new Set((results ?? []).flatMap((r) => r.glaze_ids as string[]))];
+  const { data: glazes } = ids.length ? await supabase.from("glazes").select(REF).in("id", ids) : { data: [] };
+  const glazeById = new Map(((glazes ?? []) as unknown as RawRef[]).map((g) => [g.id, toRef(g)!]));
+
+  return rows.map((r) => {
+    const res = byStep.get(r.id);
+    const { owner, ...project } = r.project;
+    return {
+      stepId: r.id,
+      photo: [...r.photos].sort((a, b) => a.position - b.position)[0].url,
+      glazes: (res?.glaze_ids ?? []).flatMap((id) => glazeById.get(id) ?? []),
+      reglaze: (res?.glaze_firing_number ?? 1) > 1,
+      project: { id: project.id, title: project.title, status: project.status },
+      owner,
+    };
+  });
+}
+
 export function refLabel(r: Pick<CatalogRef, "brand" | "code" | "name">) {
   return [r.brand, r.code, r.name].filter(Boolean).join(" ");
 }
