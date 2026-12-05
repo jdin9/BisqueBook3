@@ -10,11 +10,11 @@ export async function prepareImage(
   file: File,
   { maxSize = 1600, square = false, quality = 0.85 }: { maxSize?: number; square?: boolean; quality?: number } = {},
 ): Promise<Blob> {
-  if (!file.type.startsWith("image/")) {
+  if (!file.type.startsWith("image/") && !HEIC_NAME.test(file.name)) {
     throw new Error("Please choose an image file.");
   }
 
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bitmap = await decode(file);
 
   // Source rectangle: the whole image, or a centred square crop.
   let sx = 0;
@@ -48,4 +48,20 @@ export async function prepareImage(
       quality,
     );
   });
+}
+
+const HEIC_NAME = /\.(heic|heif)$/i;
+
+/**
+ * Decodes the photo. Most browsers other than Safari can't read iPhone HEIC
+ * photos, so those are decoded with libheif (loaded only when needed).
+ */
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (err) {
+    const { heicTo, isHeic } = await import("heic-to");
+    if (!HEIC_NAME.test(file.name) && !/hei[cf]/i.test(file.type) && !(await isHeic(file))) throw err;
+    return heicTo({ blob: file, type: "bitmap", options: { imageOrientation: "from-image" } });
+  }
 }

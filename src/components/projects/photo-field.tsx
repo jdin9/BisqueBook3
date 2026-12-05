@@ -41,8 +41,17 @@ export function PhotoField({
     await Promise.all(
       chosen.map(async (file, i) => {
         const { key } = fresh[i];
+        let blob: Blob;
         try {
-          const blob = await prepareImage(file, { maxSize: 1600 });
+          blob = await prepareImage(file, { maxSize: 1600 });
+        } catch {
+          setItems((prev) => prev.map((it) => (it.key === key ? { ...it, error: "Couldn't read this photo" } : it)));
+          return;
+        }
+        // Show what will actually be uploaded (HEIC photos can't be previewed as-is).
+        const preview = URL.createObjectURL(blob);
+        setItems((prev) => prev.map((it) => (it.key === key ? { ...it, preview } : it)));
+        try {
           const path = `${userId}/${crypto.randomUUID()}.jpg`;
           const { error } = await supabase.storage
             .from(PHOTO_BUCKET)
@@ -94,7 +103,9 @@ function Thumb({ src, busy, error, onRemove }: { src: string; busy?: boolean; er
   return (
     <div className="relative aspect-square overflow-hidden rounded-xl bg-line">
       {/* eslint-disable-next-line @next/next/no-img-element -- local previews and storage URLs */}
-      <img src={src} alt="" className={`size-full object-cover ${busy ? "opacity-50" : ""}`} />
+      <img src={src} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+        onLoad={(e) => { e.currentTarget.style.visibility = ""; }}
+        className={`size-full object-cover ${busy ? "opacity-50" : ""}`} />
       {busy && <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-xs text-white">Uploading…</span>}
       {error && <span className="absolute inset-x-0 bottom-0 bg-red-700/80 py-0.5 text-center text-xs text-white">{error}</span>}
       <button type="button" onClick={onRemove} aria-label="Remove photo"
