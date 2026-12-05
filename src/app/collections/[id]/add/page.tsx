@@ -6,6 +6,7 @@ import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, getCollection } from "@/lib/collections";
 import { addAllMatching, addItem } from "@/app/collections/actions";
 import { SubmitButton } from "@/components/form-bits";
+import { AddMissingToCollection } from "@/components/collections/add-missing-to-collection";
 
 export const metadata: Metadata = { title: "Add to collection" };
 
@@ -132,8 +133,7 @@ export default async function AddItemsPage({ params, searchParams }: PageProps<"
         </p>
       ) : results.length === 0 ? (
         <div className="card text-muted">
-          Nothing matches. Check the spelling, or try just the code. Missing from the catalog? Tell the
-          studio and it can be added.
+          Nothing matches. Check the spelling, or try just the code. Still missing? Add it below.
         </div>
       ) : (
         <div className="space-y-3">
@@ -188,6 +188,9 @@ export default async function AddItemsPage({ params, searchParams }: PageProps<"
           </ul>
         </div>
       )}
+
+      <AddMissingToCollection collectionId={c.id} type={type} query={q}
+        brands={brands.map((b) => ({ id: b.id, name: b.name }))} />
     </div>
   );
 }

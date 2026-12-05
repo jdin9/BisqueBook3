@@ -4,12 +4,14 @@ import { getCurrentProfile } from "@/lib/profile";
 import { Avatar } from "@/components/avatar";
 import { isAdmin } from "@/lib/site";
 import { pendingReviewCount } from "@/lib/catalog-server";
+import { suggestionsWaiting } from "@/lib/collections";
 import logo from "../../public/brand/4pottery-logo.png";
 
 export async function SiteHeader() {
   const profile = await getCurrentProfile();
   const admin = profile ? await isAdmin() : false;
   const pending = admin ? await pendingReviewCount() : 0;
+  const waiting = profile ? await suggestionsWaiting(profile.id) : { count: 0, collectionId: null };
 
   return (
     <header className="sticky top-0 z-10 bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
@@ -26,8 +28,11 @@ export async function SiteHeader() {
           <Link href="/how-it-works" className="hidden text-white/80 hover:text-white md:inline">
             How it works
           </Link>
-          <Link href="/collections" className="text-white/80 hover:text-white">
+          <Link href={waiting.collectionId ? `/collections/${waiting.collectionId}#suggestions` : "/collections"}
+            className="text-white/80 hover:text-white"
+            aria-label={waiting.count ? `Collections, ${waiting.count} suggestions waiting` : undefined}>
             Collections
+            {waiting.count > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 py-px text-xs font-semibold text-brand-dark">{waiting.count}</span>}
           </Link>
           {profile ? (
             <>

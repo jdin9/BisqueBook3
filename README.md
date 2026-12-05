@@ -43,6 +43,8 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Photos are resized and stripped of location data in the browser; unfired glaze photos are labelled "before firing"
 - Projects are public from the start, labelled "Work in progress" until marked complete (choosing the main photo); they show on the profile and home page
 - "Can't find it?" in the glaze and clay pickers: members add a missing item (usable straight away, marked Unverified) or, for glazes, their own recipe. Admins approve, edit or merge new items under Admin → Review; merging moves projects and collections to the existing item
+- Collection owners and editors also get "Can't find it?" on the collection's add page (glazes and clay bodies): the new item goes into the catalog as Unverified and straight onto the shelf
+- Members suggest glazes or clay bodies for a collection they've joined (/collections/[id]/suggest), including ones they add with "Can't find it?"; owners and editors see Suggestions on the collection page (and a count on the header's Collections link) and add or dismiss them
 - Custom recipes live in the glaze catalog under the "Custom recipe" brand (line "by @username"), with optional ingredients; each has a page at /recipes/[id], and members manage theirs under My recipes
 - Reglazes: each glaze firing is its own result, made of every glaze layer logged before it. Blue Rutile + Iron Lustre fired, then Sangria added and fired again, gives two results, and both count (the `firing_results` view)
 - Studio firings: a collection's owner and editors save its standard firings (e.g. "Studio bisque, cone 04", "Glaze, cone 6"); members of the collection pick one when logging a firing and the cone, atmosphere, kiln and schedule fill in

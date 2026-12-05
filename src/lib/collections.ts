@@ -23,6 +23,7 @@ export type CollectionItem = {
   brand: string;
   retired: boolean;
   discontinued: boolean;
+  unverified: boolean;
 };
 
 export type CollectionDetail = CollectionSummary & {
@@ -86,7 +87,7 @@ export async function collectionsFor(userId: string): Promise<CollectionSummary[
 
 type ItemRow = {
   retired: boolean;
-  item: { id: string; name: string; code: string | null; line: string | null; kind: string; retired: boolean; brands: { name: string } };
+  item: { id: string; name: string; code: string | null; line: string | null; kind: string; retired: boolean; status: string; brands: { name: string } };
 };
 
 function toItems(rows: ItemRow[]): CollectionItem[] {
@@ -101,6 +102,7 @@ function toItems(rows: ItemRow[]): CollectionItem[] {
       brand: r.item.brands.name,
       retired: r.retired,
       discontinued: r.item.retired,
+      unverified: r.item.status === "pending",
     }))
     .sort((a, b) =>
       a.brand.localeCompare(b.brand) ||
@@ -110,7 +112,7 @@ function toItems(rows: ItemRow[]): CollectionItem[] {
     );
 }
 
-const ITEM = "id, name, code, line, kind, retired, brands(name)";
+const ITEM = "id, name, code, line, kind, retired, status, brands(name)";
 
 export async function getCollection(id: string): Promise<CollectionDetail | null> {
   if (!isSupabaseConfigured || !/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -216,4 +218,110 @@ export function presetSummary(p: Pick<FiringPreset, "firing_type" | "cone" | "te
     p.kiln_type && `${p.kiln_type} kiln`,
     p.schedule_notes,
   ].filter(Boolean).join(" · ");
+}
+
+// ---------------------------------------------------------------------------
+// Suggestions: members ask editors to put something on the shelf
+// ---------------------------------------------------------------------------
+
+export type SuggestionItem = {
+  type: "glazes" | "clays";
+  id: string;
+  name: string;
+  code: string | null;
+  line: string | null;
+  brand: string;
+  unverified: boolean;
+};
+
+export type SuggestionGroup = {
+  item: SuggestionItem;
+  people: { username: string; note: string | null; created_at: string }[];
+};
+
+export type MySuggestion = {
+  id: string;
+  item: SuggestionItem;
+  note: string | null;
+  status: "open" | "added" | "dismissed";
+  created_at: string;
+};
+
+type RawSuggestion = {
+  id: string;
+  note: string | null;
+  status: "open" | "added" | "dismissed";
+  created_at: string;
+  person: { username: string } | null;
+  glaze: (Omit<SuggestionItem, "type" | "brand" | "unverified"> & { status: string; brands: { name: string } }) | null;
+  clay: (Omit<SuggestionItem, "type" | "brand" | "unverified"> & { status: string; brands: { name: string } }) | null;
+};
+
+const SUGGESTION = `id, note, status, created_at,
+  person:profiles!collection_suggestions_suggested_by_fkey(username),
+  glaze:glazes(id, name, code, line, status, brands(name)),
+  clay:clay_bodies(id, name, code, line, status, brands(name))`;
+
+function suggestionItem(r: RawSuggestion): SuggestionItem | null {
+  const raw = r.glaze ?? r.clay;
+  if (!raw) return null;
+  return {
+    type: r.glaze ? "glazes" : "clays",
+    id: raw.id,
+    name: raw.name,
+    code: raw.code,
+    line: raw.line,
+    brand: raw.brands?.name ?? "",
+    unverified: raw.status === "pending",
+  };
+}
+
+/** Open suggestions for editors, one entry per item with everyone who asked for it, oldest first. */
+export async function openSuggestions(collectionId: string): Promise<SuggestionGroup[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("collection_suggestions")
+    .select(SUGGESTION)
+    .eq("collection_id", collectionId)
+    .eq("status", "open")
+    .order("created_at")
+    .limit(500);
+  const groups = new Map<string, SuggestionGroup>();
+  for (const r of (data ?? []) as unknown as RawSuggestion[]) {
+    const item = suggestionItem(r);
+    if (!item) continue;
+    const key = `${item.type}:${item.id}`;
+    const g = groups.get(key) ?? { item, people: [] };
+    g.people.push({ username: r.person?.username ?? "someone", note: r.note, created_at: r.created_at });
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+
+/** A member's own suggestions to a collection, newest first. */
+export async function mySuggestions(collectionId: string, userId: string): Promise<MySuggestion[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("collection_suggestions")
+    .select(SUGGESTION)
+    .eq("collection_id", collectionId)
+    .eq("suggested_by", userId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  return ((data ?? []) as unknown as RawSuggestion[]).flatMap((r) => {
+    const item = suggestionItem(r);
+    return item ? [{ id: r.id, item, note: r.note, status: r.status, created_at: r.created_at }] : [];
+  });
+}
+
+/** Open suggestions waiting for this member as an owner or editor (others' suggestions only). */
+export async function suggestionsWaiting(userId: string): Promise<{ count: number; collectionId: string | null }> {
+  const supabase = await createClient();
+  const { data, count } = await supabase
+    .from("collection_suggestions")
+    .select("collection_id", { count: "exact" })
+    .eq("status", "open")
+    .neq("suggested_by", userId)
+    .limit(1);
+  return { count: count ?? 0, collectionId: data?.[0]?.collection_id ?? null };
 }

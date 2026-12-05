@@ -1,3 +1,4 @@
+import { UnverifiedTag } from "@/components/projects/catalog-picker";
 import { removeItem, setItemRetired } from "@/app/collections/actions";
 import type { CollectionItem } from "@/lib/collections";
 
@@ -31,6 +32,7 @@ export function ItemList({
                     {item.code && <span className="mr-2 font-mono text-xs text-muted">{item.code}</span>}
                     <span className="font-medium">{item.name}</span>
                     {item.kind === "underglaze" && <span className="ml-2 text-xs text-muted">underglaze</span>}
+                    {item.unverified && <UnverifiedTag />}
                   </p>
                   {(item.line || item.retired || item.discontinued) && (
                     <p className="truncate text-xs text-muted">

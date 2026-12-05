@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { getCurrentProfile } from "@/lib/profile";
-import { collectionRole, firingPresets, getCollection, presetSummary } from "@/lib/collections";
-import { deleteFiringPreset, joinCollection, leaveCollection } from "@/app/collections/actions";
+import { collectionRole, firingPresets, getCollection, openSuggestions, presetSummary } from "@/lib/collections";
+import { shortLabel } from "@/lib/catalog";
+import { UnverifiedTag } from "@/components/projects/catalog-picker";
+import { deleteFiringPreset, joinCollection, leaveCollection, resolveSuggestion } from "@/app/collections/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ItemList } from "@/components/collections/item-list";
 import { SubmitButton } from "@/components/form-bits";
@@ -14,8 +16,9 @@ export async function generateMetadata({ params }: PageProps<"/collections/[id]"
   return { title: c ? c.name : "Collection not found" };
 }
 
-export default async function CollectionPage({ params }: PageProps<"/collections/[id]">) {
+export default async function CollectionPage({ params, searchParams }: PageProps<"/collections/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   const [c, profile] = await Promise.all([getCollection(id), getCurrentProfile()]);
   if (!c) notFound();
   const [{ isOwner, canEdit, isMember }, presets] = await Promise.all([
@@ -23,6 +26,8 @@ export default async function CollectionPage({ params }: PageProps<"/collections
     firingPresets(c.id),
   ]);
   const active = (list: typeof c.glazeItems) => list.filter((i) => !i.retired).length;
+  const suggestions = canEdit ? await openSuggestions(c.id) : [];
+  const canSuggest = isMember && !canEdit;
 
   return (
     <div className="space-y-8">
@@ -66,6 +71,56 @@ export default async function CollectionPage({ params }: PageProps<"/collections
         </div>
       </section>
 
+      {sp.join_to_suggest && !isMember && (
+        <p role="status" className="rounded-lg bg-gold/20 px-4 py-2.5 text-sm">
+          Join the collection first, then you can suggest glazes and clay bodies for it.
+        </p>
+      )}
+
+      {suggestions.length > 0 && (
+        <section id="suggestions" className="scroll-mt-24 space-y-3 rounded-2xl border border-gold bg-gold/10 p-4 sm:p-5">
+          <div>
+            <h2 className="font-display text-2xl font-bold">
+              Suggestions <span className="text-lg font-normal text-muted">{suggestions.length}</span>
+            </h2>
+            <p className="text-sm text-muted">Members asked for these to be added to the collection.</p>
+          </div>
+          {sp.suggestion_error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Couldn&apos;t add it. Please try again.</p>}
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+            {suggestions.map((g) => (
+              <li key={`${g.item.type}:${g.item.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {shortLabel(g.item)}
+                    {g.item.unverified && <UnverifiedTag />}
+                    <span className="ml-2 text-xs text-muted">{g.item.type === "glazes" ? "glaze" : "clay body"}</span>
+                  </p>
+                  <p className="text-xs text-muted">
+                    Suggested by {g.people.map((p) => `@${p.username}`).join(", ")}
+                  </p>
+                  {g.people.filter((p) => p.note).map((p) => (
+                    <p key={p.username} className="text-sm">&ldquo;{p.note}&rdquo; <span className="text-xs text-muted">@{p.username}</span></p>
+                  ))}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {(["add", "dismiss"] as const).map((d) => (
+                    <form key={d} action={resolveSuggestion}>
+                      <input type="hidden" name="collection_id" value={c.id} />
+                      <input type="hidden" name="type" value={g.item.type} />
+                      <input type="hidden" name="item_id" value={g.item.id} />
+                      <input type="hidden" name="decision" value={d} />
+                      <SubmitButton className={d === "add" ? "btn-primary text-sm" : "btn-secondary text-sm"} pendingText="…">
+                        {d === "add" ? "Add to collection" : "Dismiss"}
+                      </SubmitButton>
+                    </form>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {isMember && !isOwner && (
         <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">
           ✓ You&apos;ve joined. Its glazes and clay bodies count as &quot;what I have&quot; when you browse the catalogue.
@@ -84,6 +139,11 @@ export default async function CollectionPage({ params }: PageProps<"/collections
               {canEdit && (
                 <Link href={`/collections/${c.id}/add?type=${type}`} className="btn-primary text-sm">
                   Add {type === "glazes" ? "glazes" : "clay bodies"}
+                </Link>
+              )}
+              {canSuggest && (
+                <Link href={`/collections/${c.id}/suggest?type=${type}`} className="btn-secondary text-sm">
+                  Suggest {type === "glazes" ? "a glaze" : "a clay body"}
                 </Link>
               )}
             </div>

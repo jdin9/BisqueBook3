@@ -203,18 +203,20 @@ export function CatalogPicker({
 const SELECT_CONES = CONES;
 
 /** "Can't find it?": add a missing glaze or clay body, or (for glazes) your own recipe. */
-function AddMissing({
+export function AddMissing({
   type,
   brands,
   query,
   onAdded,
   onCancel,
+  submitLabel = { product: "Add and use it", recipe: "Save recipe and use it" },
 }: {
   type: "glazes" | "clays";
   brands: Brand[];
   query: string;
-  onAdded: (item: PickerItem) => void;
+  onAdded: (item: PickerItem) => void | Promise<void>;
   onCancel: () => void;
+  submitLabel?: { product: string; recipe: string };
 }) {
   const [mode, setMode] = useState<"product" | "recipe">("product");
   const [brand, setBrand] = useState("");
@@ -256,7 +258,7 @@ function AddMissing({
     setBusy(false);
     if (!row) { setError("Saved, but it couldn't be loaded. Search for it above."); return; }
     if (existed) setNotice("That one was already in the catalog, so we picked it for you.");
-    onAdded(toItem(row as unknown as Row));
+    await onAdded(toItem(row as unknown as Row));
   }
 
   return (
@@ -333,13 +335,13 @@ function AddMissing({
       )}
       {!recipeMode && (
         <p className="text-xs text-muted">
-          You can use it straight away. It shows as Unverified until the Mudroom team checks it.
+          It can be used straight away. It shows as Unverified until the Mudroom team checks it.
         </p>
       )}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="text-sm text-brand-dark">{notice}</p>}
       <button type="button" onClick={submit} disabled={busy} className="btn-primary text-sm">
-        {busy ? "Saving…" : recipeMode ? "Save recipe and use it" : "Add and use it"}
+        {busy ? "Saving…" : recipeMode ? submitLabel.recipe : submitLabel.product}
       </button>
     </div>
   );

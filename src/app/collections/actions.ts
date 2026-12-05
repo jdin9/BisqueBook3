@@ -248,3 +248,78 @@ export async function deleteFiringPreset(formData: FormData): Promise<void> {
   revalidatePath(`/collections/${id}`);
   redirect(`/collections/${id}#firings`);
 }
+
+// ---------------------------------------------------------------------------
+// Suggestions
+// ---------------------------------------------------------------------------
+
+/** A member suggests a glaze or clay body for a collection they've joined. */
+export async function suggestItem(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = collectionId(formData);
+  const type = itemType(formData);
+  const { supabase, userId } = await requireMember(`/collections/${id}/suggest`);
+  const itemId = String(formData.get("item_id") ?? "");
+  const note = text(formData, "note", 300) || null;
+  const noun = type === "glazes" ? "glaze" : "clay body";
+  if (!UUID.test(itemId)) return { error: `Choose the ${noun} first.`, fields: { note: note ?? "" } };
+
+  const t = ITEM_TABLE[type];
+  const { count: onShelf } = await supabase
+    .from(t.link)
+    .select("collection_id", { count: "exact", head: true })
+    .eq("collection_id", id)
+    .eq(t.column, itemId);
+  if (onShelf) return { error: `That ${noun} is already in this collection.`, fields: { note: note ?? "" } };
+
+  const { count: recent } = await supabase
+    .from("collection_suggestions")
+    .select("id", { count: "exact", head: true })
+    .eq("suggested_by", userId)
+    .gt("created_at", new Date(Date.now() - 86_400_000).toISOString());
+  if ((recent ?? 0) >= 30) return { error: "You've made a lot of suggestions today. Please try again tomorrow." };
+
+  const { error } = await supabase.from("collection_suggestions").insert({
+    collection_id: id,
+    suggested_by: userId,
+    [t.column]: itemId,
+    note,
+  });
+  if (error?.code === "23505") return { message: `You've already suggested that ${noun}. The collection's editors will see it.` };
+  if (error) return { error: "Couldn't send the suggestion. Make sure you've joined the collection, then try again.", fields: { note: note ?? "" } };
+  revalidatePath(`/collections/${id}`);
+  revalidatePath(`/collections/${id}/suggest`);
+  return { message: `Suggestion sent. The collection's owner and editors will see it.` };
+}
+
+/** Editors: add a suggested item to the shelf, or dismiss it. Resolves everyone's suggestion for that item. */
+export async function resolveSuggestion(formData: FormData): Promise<void> {
+  const id = collectionId(formData);
+  const type = itemType(formData);
+  const { supabase, userId } = await requireMember(`/collections/${id}`);
+  const itemId = String(formData.get("item_id") ?? "");
+  const decision = formData.get("decision") === "add" ? "added" : "dismissed";
+  if (!UUID.test(itemId)) return;
+  if (decision === "added") {
+    const ok = await insertItems(supabase, userId, id, type, [itemId]);
+    if (!ok) redirect(`/collections/${id}?suggestion_error=1#suggestions`);
+  }
+  await supabase
+    .from("collection_suggestions")
+    .update({ status: decision, resolved_by: userId, resolved_at: new Date().toISOString() })
+    .eq("collection_id", id)
+    .eq(ITEM_TABLE[type].column, itemId)
+    .eq("status", "open");
+  revalidatePath(`/collections/${id}`);
+}
+
+/** A member takes back a suggestion that hasn't been answered yet. */
+export async function withdrawSuggestion(formData: FormData): Promise<void> {
+  const id = collectionId(formData);
+  const { supabase, userId } = await requireMember(`/collections/${id}/suggest`);
+  const sid = String(formData.get("suggestion_id") ?? "");
+  if (UUID.test(sid)) {
+    await supabase.from("collection_suggestions").delete().eq("id", sid).eq("suggested_by", userId).eq("status", "open");
+  }
+  revalidatePath(`/collections/${id}`);
+  redirect(`/collections/${id}/suggest?withdrawn=1`);
+}
