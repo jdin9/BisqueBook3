@@ -46,7 +46,6 @@ export type Step = {
   firing: Firing | null;
   kiln_position: string | null;
   outcome_tags: string[];
-  would_repeat: boolean | null;
   photos: Photo[];
 };
 
@@ -96,7 +95,7 @@ export async function getProject(id: string): Promise<Project | null> {
       owner:profiles!projects_owner_id_fkey(${PERSON}),
       clay:clay_bodies(${REF}),
       steps:project_steps(id, kind, happened_on, notes, created_at, method, amount, amount_unit, where_applied,
-        techniques, kiln_position, outcome_tags, would_repeat,
+        techniques, kiln_position, outcome_tags,
         glaze:glazes(${REF}),
         firing:firings(id, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes),
         photos:step_photos(id, url, path, position))`)

@@ -125,7 +125,6 @@ export type StepDefaults = {
   schedule_notes?: string | null;
   kiln_position?: string | null;
   outcome_tags?: string[];
-  would_repeat?: boolean | null;
   photos?: { id: string; url: string }[];
 };
 
@@ -211,12 +210,6 @@ export function StepForm({
               <fieldset>
                 <legend className="field-label">Outcome</legend>
                 <Chips name="outcome_tags" options={OUTCOMES} selected={v.many("outcome_tags", saved.outcome_tags)} />
-              </fieldset>
-              <fieldset>
-                <legend className="field-label">Would you do it again?</legend>
-                <Chips name="would_repeat" type="radio"
-                  options={[{ value: "yes", label: "Yes, I'd repeat it" }, { value: "no", label: "No" }]}
-                  selected={[v.one("would_repeat", saved.would_repeat == null ? "" : saved.would_repeat ? "yes" : "no")]} />
               </fieldset>
             </div>
           )}

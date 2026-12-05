@@ -38,7 +38,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 
 - Start a project for a piece: title, clay body, photos, notes; "My projects" lists in-progress and completed ones
 - Add glaze layers (glaze, method, amount in coats or seconds, where, techniques) and firings (bisque or glaze, cone or temperature, atmosphere, kiln, schedule, spot in the kiln) in any order
-- After a glaze firing: outcome tags (looks great, ran, crawled…) and "would repeat"
+- After a glaze firing: outcome tags (looks great, ran, crawled…)
 - Glaze and clay pickers search the catalog as you type ("pc 20", "amaco blue rutile") and show your collections and recently used items first
 - Photos are resized and stripped of location data in the browser; unfired glaze photos are labelled "before firing"
 - Projects are public from the start, labelled "Work in progress" until marked complete (choosing the main photo); they show on the profile and home page

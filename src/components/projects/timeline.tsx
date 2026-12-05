@@ -99,18 +99,13 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
                     step.kiln_position,
                   ].filter(Boolean).join(" · ")}
                 </p>
-                {(step.outcome_tags.length > 0 || step.would_repeat !== null) && (
+                {step.outcome_tags.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {step.outcome_tags.map((t) => (
                       <span key={t} className={`rounded-full px-2 py-0.5 text-xs ${t === "looks great" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>
                         {t}
                       </span>
                     ))}
-                    {step.would_repeat !== null && (
-                      <span className="rounded-full bg-surface px-2 py-0.5 text-xs ring-1 ring-line">
-                        {step.would_repeat ? "Would repeat" : "Wouldn't repeat"}
-                      </span>
-                    )}
                   </div>
                 )}
               </div>

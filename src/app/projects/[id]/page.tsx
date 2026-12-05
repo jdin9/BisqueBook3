@@ -98,8 +98,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                       <li key={r.step.id}>
                         <a href={`#step-${r.step.id}`} className="text-xs font-semibold uppercase tracking-wide text-muted hover:text-foreground">
                           {r.number === 1 ? "First firing" : r.number === 2 ? "Reglaze" : `Reglaze ${r.number - 1}`}
-                          {r.step.would_repeat === true && " · would repeat"}
-                          {r.step.would_repeat === false && " · wouldn't repeat"}
                         </a>
                         <p className="text-muted">
                           {r.layers.length ? r.layers.map((l) => refLabel(l.glaze!)).join(" + ") : "No glaze layers logged"}

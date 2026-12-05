@@ -208,13 +208,11 @@ function firingFields(formData: FormData): { firing: FiringRow; step: StepFields
   const firing = parseFiring(formData);
   if (typeof firing === "string") return firing;
   const isGlaze = firing.firing_type === "glaze";
-  const repeat = formData.get("would_repeat");
   return {
     firing,
     step: {
       kiln_position: text(formData, "kiln_position", 80) || null,
       outcome_tags: isGlaze ? pickMany(formData, "outcome_tags", OUTCOMES) : [],
-      would_repeat: isGlaze && (repeat === "yes" || repeat === "no") ? repeat === "yes" : null,
     },
   };
 }
