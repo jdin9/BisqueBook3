@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import type { FormState } from "@/app/auth/actions";
 import { completeProject, createProject, saveStep, updateProject } from "@/app/projects/actions";
+import { saveFiringPreset } from "@/app/collections/actions";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Chips } from "@/components/chips";
 import { CatalogPicker, type PickerItem } from "@/components/projects/catalog-picker";
@@ -135,6 +136,7 @@ export function StepForm({
   userId,
   brands = [],
   glazePicks = [],
+  presets = [],
   saved = {},
 }: {
   kind: "glaze" | "firing" | "note" | "start";
@@ -143,15 +145,17 @@ export function StepForm({
   userId: string;
   brands?: Brand[];
   glazePicks?: PickerItem[];
+  presets?: PresetOption[];
   saved?: StepDefaults;
 }) {
   const [state, action] = useActionState(saveStep, initial);
+  const formRef = useRef<HTMLFormElement>(null);
   const v = useFields(state);
   const [firingType, setFiringType] = useState(v.one("firing_type", saved.firing_type));
   const isEdit = !!stepId;
 
   return (
-    <form action={action} className="space-y-6">
+    <form ref={formRef} action={action} className="space-y-6">
       <input type="hidden" name="project_id" value={projectId} />
       <input type="hidden" name="kind" value={kind} />
       {stepId && <input type="hidden" name="step_id" value={stepId} />}
@@ -189,44 +193,12 @@ export function StepForm({
 
       {kind === "firing" && (
         <>
-          <fieldset>
-            <legend className="field-label">Firing</legend>
-            <div className="flex flex-wrap gap-2">
-              {FIRING_TYPES.map((t) => (
-                <label key={t.value} className="chip">
-                  <input type="radio" name="firing_type" value={t.value} required defaultChecked={firingType === t.value}
-                    onChange={() => setFiringType(t.value)} className="peer sr-only" />
-                  <span className="chip-body">{t.label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="field-label">Cone</legend>
-            <Chips name="cone" type="radio" options={CONES} format={coneLabel} selected={[v.one("cone", saved.cone)]} />
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span className="text-sm text-muted">or temperature</span>
-              <input name="temperature" type="number" inputMode="numeric" min={100} max={3000}
-                defaultValue={v.one("temperature", saved.temperature)} className="field-input w-28" aria-label="Temperature" />
-              <Chips name="temperature_unit" type="radio"
-                options={[{ value: "fahrenheit", label: "°F" }, { value: "celsius", label: "°C" }]}
-                selected={[v.one("temperature_unit", saved.temperature_unit) || "fahrenheit"]} />
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="field-label">Atmosphere</legend>
-            <Chips name="atmosphere" type="radio" options={ATMOSPHERES} selected={[v.one("atmosphere", saved.atmosphere)]} />
-          </fieldset>
-          <fieldset>
-            <legend className="field-label">Kiln</legend>
-            <Chips name="kiln_type" type="radio" options={KILN_TYPES} selected={[v.one("kiln_type", saved.kiln_type)]} />
-          </fieldset>
+          {presets.length > 0 && (
+            <PresetPicker presets={presets} formRef={formRef} onPick={setFiringType} />
+          )}
+          <FiringFields one={v.one} saved={saved} firingType={firingType} setFiringType={setFiringType} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="schedule_notes" className="field-label">Schedule <span className="font-normal text-muted">(optional)</span></label>
-              <input id="schedule_notes" name="schedule_notes" maxLength={1000} defaultValue={v.one("schedule_notes", saved.schedule_notes)}
-                className="field-input" placeholder="e.g. slow cool, 10 min hold" />
-            </div>
+            <ScheduleField value={v.one("schedule_notes", saved.schedule_notes)} />
             <div>
               <label htmlFor="kiln_position" className="field-label">Spot in the kiln <span className="font-normal text-muted">(optional)</span></label>
               <input id="kiln_position" name="kiln_position" maxLength={80} defaultValue={v.one("kiln_position", saved.kiln_position)}
@@ -307,6 +279,164 @@ export function CompleteForm({
       <div className="flex flex-wrap gap-3">
         <SubmitButton className="btn-primary" pendingText="Publishing…">Mark complete and share</SubmitButton>
         <Link href={`/projects/${projectId}`} className="btn-secondary">Not yet</Link>
+      </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Firing fields, shared by firing steps and studio firings
+// ---------------------------------------------------------------------------
+
+type FiringSaved = {
+  firing_type?: string | null;
+  cone?: string | null;
+  temperature?: number | null;
+  temperature_unit?: string | null;
+  atmosphere?: string | null;
+  kiln_type?: string | null;
+  schedule_notes?: string | null;
+};
+
+export type PresetOption = FiringSaved & { id: string; name: string; collection: string; summary: string; firing_type: string };
+
+function FiringFields({
+  one,
+  saved,
+  firingType,
+  setFiringType,
+  withSchedule = false,
+}: {
+  one: (key: string, saved?: string | number | null) => string;
+  saved: FiringSaved;
+  firingType: string;
+  setFiringType: (t: string) => void;
+  withSchedule?: boolean;
+}) {
+  return (
+    <>
+      <fieldset>
+        <legend className="field-label">Firing</legend>
+        <div className="flex flex-wrap gap-2">
+          {FIRING_TYPES.map((t) => (
+            <label key={t.value} className="chip">
+              <input type="radio" name="firing_type" value={t.value} required defaultChecked={firingType === t.value}
+                onChange={() => setFiringType(t.value)} className="peer sr-only" />
+              <span className="chip-body">{t.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="field-label">Cone</legend>
+        <Chips name="cone" type="radio" options={CONES} format={coneLabel} selected={[one("cone", saved.cone)]} />
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <span className="text-sm text-muted">or temperature</span>
+          <input name="temperature" type="number" inputMode="numeric" min={100} max={3000}
+            defaultValue={one("temperature", saved.temperature)} className="field-input w-28" aria-label="Temperature" />
+          <Chips name="temperature_unit" type="radio"
+            options={[{ value: "fahrenheit", label: "°F" }, { value: "celsius", label: "°C" }]}
+            selected={[one("temperature_unit", saved.temperature_unit) || "fahrenheit"]} />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="field-label">Atmosphere</legend>
+        <Chips name="atmosphere" type="radio" options={ATMOSPHERES} selected={[one("atmosphere", saved.atmosphere)]} />
+      </fieldset>
+      <fieldset>
+        <legend className="field-label">Kiln</legend>
+        <Chips name="kiln_type" type="radio" options={KILN_TYPES} selected={[one("kiln_type", saved.kiln_type)]} />
+      </fieldset>
+      {withSchedule && <ScheduleField value={one("schedule_notes", saved.schedule_notes)} />}
+    </>
+  );
+}
+
+function ScheduleField({ value }: { value: string }) {
+  return (
+    <div>
+      <label htmlFor="schedule_notes" className="field-label">Schedule <span className="font-normal text-muted">(optional)</span></label>
+      <input id="schedule_notes" name="schedule_notes" maxLength={1000} defaultValue={value}
+        className="field-input" placeholder="e.g. slow cool, 10 min hold" />
+    </div>
+  );
+}
+
+/** One-tap studio firings: fills every firing field from the preset. */
+function PresetPicker({
+  presets,
+  formRef,
+  onPick,
+}: {
+  presets: PresetOption[];
+  formRef: RefObject<HTMLFormElement | null>;
+  onPick: (firingType: string) => void;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  function apply(p: PresetOption) {
+    const form = formRef.current;
+    if (!form) return;
+    const radio = (name: string, value: string | null | undefined) =>
+      form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((el) => { el.checked = el.value === (value ?? ""); });
+    const field = (name: string, value: string | number | null | undefined) => {
+      const el = form.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+      if (el) el.value = value == null ? "" : String(value);
+    };
+    radio("firing_type", p.firing_type);
+    radio("cone", p.cone);
+    field("temperature", p.temperature);
+    radio("temperature_unit", p.temperature_unit ?? "fahrenheit");
+    radio("atmosphere", p.atmosphere);
+    radio("kiln_type", p.kiln_type);
+    field("schedule_notes", p.schedule_notes);
+    onPick(p.firing_type);
+    setChosen(p.id);
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl bg-brand-soft/60 p-4">
+      <p className="text-sm font-semibold">Studio firings</p>
+      <p className="-mt-1 text-xs text-muted">Pick the firing your piece went through and the details fill in. You can still change anything below.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {presets.map((p) => (
+          <button key={p.id} type="button" onClick={() => apply(p)}
+            className={`rounded-xl border px-3 py-2.5 text-left transition ${chosen === p.id ? "border-brand bg-surface ring-2 ring-brand/30" : "border-line bg-surface hover:border-brand"}`}>
+            <span className="block font-semibold">{chosen === p.id && "✓ "}{p.name}</span>
+            <span className="block text-xs text-muted">{p.summary}</span>
+            <span className="block text-[11px] text-muted/80">{p.collection}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function FiringPresetForm({
+  collectionId,
+  preset,
+}: {
+  collectionId: string;
+  preset?: FiringSaved & { id: string; name: string };
+}) {
+  const [state, action] = useActionState(saveFiringPreset, initial);
+  const v = useFields(state);
+  const [firingType, setFiringType] = useState(v.one("firing_type", preset?.firing_type));
+  return (
+    <form action={action} className="space-y-6">
+      <input type="hidden" name="collection_id" value={collectionId} />
+      {preset && <input type="hidden" name="preset_id" value={preset.id} />}
+      <div>
+        <label htmlFor="name" className="field-label">Name</label>
+        <input id="name" name="name" required maxLength={60} defaultValue={v.one("name", preset?.name)} autoFocus={!preset}
+          className="field-input" placeholder="e.g. Studio bisque" />
+        <p className="field-hint">What members see when they log a firing, like &ldquo;Studio bisque&rdquo; or &ldquo;Glaze firing, cone 6&rdquo;.</p>
+      </div>
+      <FiringFields one={v.one} saved={preset ?? {}} firingType={firingType} setFiringType={setFiringType} withSchedule />
+      <FormMessage error={state.error} />
+      <div className="flex flex-wrap gap-3">
+        <SubmitButton className="btn-primary">{preset ? "Save changes" : "Add studio firing"}</SubmitButton>
+        <Link href={`/collections/${collectionId}#firings`} className="btn-secondary">Cancel</Link>
       </div>
     </form>
   );

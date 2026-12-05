@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentProfile } from "@/lib/profile";
+import { collectionRole, getCollection } from "@/lib/collections";
+import { FiringPresetForm } from "@/components/projects/project-forms";
+
+export const metadata: Metadata = { title: "Add studio firing" };
+
+export default async function NewFiringPreset({ params }: PageProps<"/collections/[id]/firings/new">) {
+  const { id } = await params;
+  const profile = await getCurrentProfile();
+  if (!profile) redirect(`/sign-in?next=/collections/${id}/firings/new`);
+  const c = await getCollection(id);
+  if (!c) notFound();
+  const { canEdit } = await collectionRole(c, profile.id);
+  if (!canEdit) redirect(`/collections/${id}`);
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <Link href={`/collections/${c.id}#firings`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
+      <h1 className="font-display text-3xl font-bold">Add a studio firing</h1>
+      <div className="card">
+        <FiringPresetForm collectionId={c.id} />
+      </div>
+    </div>
+  );
+}

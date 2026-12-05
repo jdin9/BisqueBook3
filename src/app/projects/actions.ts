@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/app/auth/actions";
-import { CONES } from "@/lib/catalog";
+import { parseFiring, type FiringRow } from "@/lib/firing-form";
 import {
-  AMOUNT_UNITS, ATMOSPHERES, KILN_TYPES, MAX_PHOTOS_PER_STEP, METHODS, OUTCOMES, PHOTO_BUCKET, TECHNIQUES,
+  AMOUNT_UNITS, MAX_PHOTOS_PER_STEP, METHODS, OUTCOMES, PHOTO_BUCKET, TECHNIQUES,
   WHERE_APPLIED,
 } from "@/lib/project-options";
 
@@ -204,36 +204,13 @@ function glazeFields(formData: FormData): StepFields | string {
   };
 }
 
-type FiringRow = {
-  firing_type: "bisque" | "glaze";
-  cone: string | null;
-  temperature: number | null;
-  temperature_unit: "fahrenheit" | "celsius" | null;
-  atmosphere: string | null;
-  kiln_type: string | null;
-  schedule_notes: string | null;
-};
-
 function firingFields(formData: FormData): { firing: FiringRow; step: StepFields } | string {
-  const firing_type = pick(formData, "firing_type", ["bisque", "glaze"] as const);
-  if (!firing_type) return "Was it a bisque or a glaze firing?";
-  const cone = pick(formData, "cone", CONES);
-  const tempRaw = String(formData.get("temperature") ?? "").trim();
-  const temperature = tempRaw ? Math.round(Number(tempRaw)) : null;
-  if (temperature !== null && !(temperature >= 100 && temperature <= 3000)) return "That temperature doesn't look right.";
-  if (!cone && temperature === null) return "Add the cone or the temperature it was fired to.";
-  const isGlaze = firing_type === "glaze";
+  const firing = parseFiring(formData);
+  if (typeof firing === "string") return firing;
+  const isGlaze = firing.firing_type === "glaze";
   const repeat = formData.get("would_repeat");
   return {
-    firing: {
-      firing_type,
-      cone,
-      temperature,
-      temperature_unit: temperature === null ? null : pick(formData, "temperature_unit", ["fahrenheit", "celsius"] as const) ?? "fahrenheit",
-      atmosphere: pick(formData, "atmosphere", ATMOSPHERES),
-      kiln_type: pick(formData, "kiln_type", KILN_TYPES),
-      schedule_notes: text(formData, "schedule_notes", 1000) || null,
-    },
+    firing,
     step: {
       kiln_position: text(formData, "kiln_position", 80) || null,
       outcome_tags: isGlaze ? pickMany(formData, "outcome_tags", OUTCOMES) : [],

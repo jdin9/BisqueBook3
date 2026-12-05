@@ -163,3 +163,57 @@ export async function collectionRole(
     .eq("user_id", userId);
   return { isOwner, canEdit, isMember: (count ?? 0) > 0 };
 }
+
+export type FiringPreset = {
+  id: string;
+  collection_id: string;
+  name: string;
+  firing_type: "bisque" | "glaze";
+  cone: string | null;
+  temperature: number | null;
+  temperature_unit: "fahrenheit" | "celsius" | null;
+  atmosphere: string | null;
+  kiln_type: string | null;
+  schedule_notes: string | null;
+};
+
+const PRESET = "id, collection_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes";
+
+/** A collection's studio firings, bisque first. */
+export async function firingPresets(collectionId: string): Promise<FiringPreset[]> {
+  if (!isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("collection_firings")
+    .select(PRESET)
+    .eq("collection_id", collectionId)
+    .order("firing_type")
+    .order("created_at");
+  return (data ?? []) as FiringPreset[];
+}
+
+/** Studio firings from every collection a member belongs to, with the collection's name. */
+export async function presetsForMember(userId: string): Promise<(FiringPreset & { collection: string })[]> {
+  const supabase = await createClient();
+  const { data: memberships } = await supabase.from("collection_members").select("collection_id").eq("user_id", userId);
+  const ids = (memberships ?? []).map((m) => m.collection_id);
+  if (!ids.length) return [];
+  const { data } = await supabase
+    .from("collection_firings")
+    .select(`${PRESET}, collections(name)`)
+    .in("collection_id", ids)
+    .order("firing_type")
+    .order("created_at");
+  type Row = FiringPreset & { collections: { name: string } | null };
+  return ((data ?? []) as unknown as Row[]).map(({ collections, ...p }) => ({ ...p, collection: collections?.name ?? "" }));
+}
+
+export function presetSummary(p: Pick<FiringPreset, "firing_type" | "cone" | "temperature" | "temperature_unit" | "atmosphere" | "kiln_type" | "schedule_notes">) {
+  const heat = p.cone ? `cone ${p.cone}` : `${p.temperature}°${p.temperature_unit === "celsius" ? "C" : "F"}`;
+  return [
+    `${p.firing_type === "bisque" ? "Bisque" : "Glaze"}, ${heat}`,
+    p.atmosphere,
+    p.kiln_type && `${p.kiln_type} kiln`,
+    p.schedule_notes,
+  ].filter(Boolean).join(" · ");
+}

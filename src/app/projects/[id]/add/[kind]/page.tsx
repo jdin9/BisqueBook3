@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getBrands } from "@/lib/catalog-server";
 import { quickPicks, requireOwnProject } from "@/lib/projects";
 import { StepForm } from "@/components/projects/project-forms";
+import { presetsForMember, presetSummary } from "@/lib/collections";
 
 const TITLES = { glaze: "Add a glaze layer", firing: "Add a firing", note: "Add a note" } as const;
 
@@ -29,12 +30,16 @@ export default async function AddStep({ params }: PageProps<"/projects/[id]/add/
       }
     : {};
 
+  const presets = kind === "firing"
+    ? (await presetsForMember(viewer.id)).map((p) => ({ ...p, summary: presetSummary(p) }))
+    : [];
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <Link href={`/projects/${project.id}`} className="text-sm text-muted hover:text-foreground">← {project.title}</Link>
       <h1 className="font-display text-3xl font-bold">{TITLES[kind]}</h1>
       <div className="card">
-        <StepForm kind={kind} projectId={project.id} userId={viewer.id} brands={brands} glazePicks={glazePicks} saved={saved} />
+        <StepForm kind={kind} projectId={project.id} userId={viewer.id} brands={brands} glazePicks={glazePicks} presets={presets} saved={saved} />
       </div>
     </div>
   );

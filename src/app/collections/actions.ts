@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/app/auth/actions";
+import { parseFiring } from "@/lib/firing-form";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -212,4 +213,38 @@ export async function removeEditor(formData: FormData): Promise<void> {
   const { supabase } = await requireMember(`/collections/${id}/settings`);
   await supabase.from("collection_editors").delete().eq("collection_id", id).eq("user_id", String(formData.get("user_id")));
   revalidatePath(`/collections/${id}`);
+}
+
+// ---------------------------------------------------------------------------
+// Studio firings (presets members pick when they log a firing)
+// ---------------------------------------------------------------------------
+
+export async function saveFiringPreset(_prev: FormState, formData: FormData): Promise<FormState> {
+  const id = collectionId(formData);
+  const presetId = String(formData.get("preset_id") ?? "");
+  const { supabase, userId } = await requireMember(`/collections/${id}/firings`);
+  const fields: Record<string, string> = {};
+  for (const key of new Set(formData.keys())) if (!key.startsWith("$")) fields[key] = formData.getAll(key).map(String).join("|");
+
+  const name = text(formData, "name", 60);
+  if (!name) return { error: "Give it a name people will recognise, like “Studio bisque”.", fields };
+  const firing = parseFiring(formData);
+  if (typeof firing === "string") return { error: firing, fields };
+
+  const { data, error } = UUID.test(presetId)
+    ? await supabase.from("collection_firings").update({ name, ...firing }).eq("id", presetId).eq("collection_id", id).select("id")
+    : await supabase.from("collection_firings").insert({ collection_id: id, name, ...firing, created_by: userId }).select("id");
+  if (error || !data?.length) return { error: "Only the owner and editors can change studio firings.", fields };
+
+  revalidatePath(`/collections/${id}`);
+  redirect(`/collections/${id}#firings`);
+}
+
+export async function deleteFiringPreset(formData: FormData): Promise<void> {
+  const id = collectionId(formData);
+  const presetId = String(formData.get("preset_id") ?? "");
+  const { supabase } = await requireMember(`/collections/${id}`);
+  if (UUID.test(presetId)) await supabase.from("collection_firings").delete().eq("id", presetId).eq("collection_id", id);
+  revalidatePath(`/collections/${id}`);
+  redirect(`/collections/${id}#firings`);
 }

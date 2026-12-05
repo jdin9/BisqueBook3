@@ -42,6 +42,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Glaze and clay pickers search the catalog as you type ("pc 20", "amaco blue rutile") and show your collections and recently used items first
 - Photos are resized and stripped of location data in the browser; unfired glaze photos are labelled "before firing"
 - In-progress projects are visible only to their creator; marking one complete (choosing the main photo) makes it public on the profile and home page
+- Studio firings: a collection's owner and editors save its standard firings (e.g. "Studio bisque, cone 04", "Glaze, cone 6"); members of the collection pick one when logging a firing and the cone, atmosphere, kiln and schedule fill in
 - Firings are their own records, ready for studio kiln loads later; a catalog item used in a project can't be deleted, only discontinued
 
 Next: "I can't find it" and custom recipes, then the catalogue and matching.

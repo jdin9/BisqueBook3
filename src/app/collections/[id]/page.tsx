@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { getCurrentProfile } from "@/lib/profile";
-import { collectionRole, getCollection } from "@/lib/collections";
-import { joinCollection, leaveCollection } from "@/app/collections/actions";
+import { collectionRole, firingPresets, getCollection, presetSummary } from "@/lib/collections";
+import { deleteFiringPreset, joinCollection, leaveCollection } from "@/app/collections/actions";
+import { ConfirmButton } from "@/components/confirm-button";
 import { ItemList } from "@/components/collections/item-list";
 import { SubmitButton } from "@/components/form-bits";
 
@@ -17,7 +18,10 @@ export default async function CollectionPage({ params }: PageProps<"/collections
   const { id } = await params;
   const [c, profile] = await Promise.all([getCollection(id), getCurrentProfile()]);
   if (!c) notFound();
-  const { isOwner, canEdit, isMember } = await collectionRole(c, profile?.id ?? null);
+  const [{ isOwner, canEdit, isMember }, presets] = await Promise.all([
+    collectionRole(c, profile?.id ?? null),
+    firingPresets(c.id),
+  ]);
   const active = (list: typeof c.glazeItems) => list.filter((i) => !i.retired).length;
 
   return (
@@ -93,6 +97,47 @@ export default async function CollectionPage({ params }: PageProps<"/collections
           </section>
         );
       })}
+
+      <section id="firings" className="scroll-mt-24 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold">
+              Studio firings <span className="text-lg font-normal text-muted">{presets.length}</span>
+            </h2>
+            <p className="text-sm text-muted">Members pick one of these when they log a firing, and the cone, atmosphere and kiln fill in.</p>
+          </div>
+          {canEdit && <Link href={`/collections/${c.id}/firings/new`} className="btn-primary text-sm">Add studio firing</Link>}
+        </div>
+        {presets.length === 0 ? (
+          <div className="card text-muted">
+            {canEdit
+              ? "No studio firings yet. Add the ones your kilns run, like a cone 04 bisque and a cone 6 glaze firing."
+              : "No studio firings yet."}
+          </div>
+        ) : (
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+            {presets.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{p.name}</p>
+                  <p className="text-sm text-muted">{presetSummary(p)}</p>
+                </div>
+                {canEdit && (
+                  <div className="flex items-center gap-3 text-sm">
+                    <Link href={`/collections/${c.id}/firings/${p.id}`} className="text-muted hover:text-foreground">Edit</Link>
+                    <form action={deleteFiringPreset}>
+                      <input type="hidden" name="collection_id" value={c.id} />
+                      <input type="hidden" name="preset_id" value={p.id} />
+                      <ConfirmButton message={`Remove “${p.name}”? Firings already logged with it stay as they are.`}
+                        className="text-muted hover:text-red-700">Remove</ConfirmButton>
+                    </form>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
