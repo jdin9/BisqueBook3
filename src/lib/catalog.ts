@@ -67,3 +67,12 @@ export function itemLabel(item: Pick<CatalogItem, "line" | "name" | "code"> & { 
   const parts = [item.brands?.name, item.line, [item.code, item.name].filter(Boolean).join(" ")];
   return parts.filter(Boolean).join(" · ");
 }
+
+/** Custom recipes are glazes under this brand, with the line "by @username". */
+export const RECIPE_BRAND = "Custom recipe";
+
+/** "Amaco PC-20 Blue Rutile", or for a recipe "Tenmoku (recipe by @jordan)". */
+export function shortLabel(r: { brand: string; code?: string | null; name: string; line?: string | null }) {
+  if (r.brand === RECIPE_BRAND) return `${r.name} (recipe${r.line ? ` ${r.line}` : ""})`;
+  return [r.brand, r.code, r.name].filter(Boolean).join(" ");
+}

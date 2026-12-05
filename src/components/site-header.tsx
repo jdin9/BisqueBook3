@@ -3,11 +3,13 @@ import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { Avatar } from "@/components/avatar";
 import { isAdmin } from "@/lib/site";
+import { pendingReviewCount } from "@/lib/catalog-server";
 import logo from "../../public/brand/4pottery-logo.png";
 
 export async function SiteHeader() {
   const profile = await getCurrentProfile();
   const admin = profile ? await isAdmin() : false;
+  const pending = admin ? await pendingReviewCount() : 0;
 
   return (
     <header className="sticky top-0 z-10 bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
@@ -33,8 +35,10 @@ export async function SiteHeader() {
                 Projects
               </Link>
               {admin && (
-                <Link href="/admin" className="font-semibold text-gold hover:text-white">
+                <Link href={pending ? "/admin/review" : "/admin"} className="font-semibold text-gold hover:text-white"
+                  aria-label={pending ? `Admin, ${pending} to review` : undefined}>
                   Admin
+                  {pending > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 py-px text-xs text-brand-dark">{pending}</span>}
                 </Link>
               )}
               <Link href="/settings" className="hidden text-white/80 hover:text-white sm:inline">

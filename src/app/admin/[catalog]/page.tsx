@@ -103,7 +103,7 @@ export default async function CatalogList({ params, searchParams }: PageProps<"/
                       {item.name}
                     </Link>
                     {item.retired && <span className="ml-2 rounded-full bg-line px-2 py-0.5 text-xs text-muted">Discontinued</span>}
-                    {item.status !== "approved" && <span className="ml-2 rounded-full bg-gold/30 px-2 py-0.5 text-xs">{item.status}</span>}
+                    {item.status === "pending" && <span className="ml-2 rounded-full bg-gold/30 px-2 py-0.5 text-xs">Unverified</span>}
                   </td>
                   <td className="hidden px-4 py-2.5 capitalize text-muted sm:table-cell">{item.kind}</td>
                   <td className="hidden px-4 py-2.5 text-muted sm:table-cell">{item.cones.map((c) => `Δ${c}`).join(" ")}</td>

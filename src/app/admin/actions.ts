@@ -78,9 +78,9 @@ export async function saveCatalogItem(_prev: FormState, formData: FormData): Pro
   };
   if (config.hasFinishes) row.finishes = pick(formData, "finishes", FINISHES);
 
-  const { error } = id
-    ? await supabase.from(config.table).update(row).eq("id", id)
-    : await supabase.from(config.table).insert({ ...row, status: "approved" });
+  const { data: saved, error } = id
+    ? await supabase.from(config.table).update(row).eq("id", id).select("status").maybeSingle()
+    : await supabase.from(config.table).insert({ ...row, status: "approved" }).select("status").maybeSingle();
 
   if (error) {
     if (error.code === "23505") {
@@ -93,6 +93,8 @@ export async function saveCatalogItem(_prev: FormState, formData: FormData): Pro
   if (formData.get("then") === "another") {
     return { message: `Saved ${code ? `${code} ` : ""}${name}. Add the next one.`, fields: { brand, line, kind, cones: cones.join(",") } };
   }
+  // Unverified items: back to the item, so it can be approved next.
+  if (id && saved?.status === "pending") redirect(`/admin/${catalog}/${id}?saved=1`);
   redirect(`/admin/${catalog}?saved=1`);
 }
 
@@ -317,4 +319,36 @@ export async function importStarterCatalog(): Promise<FormState> {
   return {
     message: `Added ${glazes.added.toLocaleString()} glazes and ${clays.added.toLocaleString()} clay bodies.`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Review: items members added with "I can't find it"
+// ---------------------------------------------------------------------------
+
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+export async function approveCatalogItem(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const catalog = kindFrom(formData);
+  const id = text(formData, "id");
+  if (!UUID_RE.test(id)) redirect("/admin/review");
+  await supabase.from(CATALOG[catalog].table).update({ status: "approved" }).eq("id", id);
+  revalidatePath("/admin/review");
+  redirect(`/admin/review?approved=1`);
+}
+
+export async function mergeCatalogItem(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const catalog = kindFrom(formData);
+  const id = text(formData, "id");
+  const into = text(formData, "into");
+  if (!UUID_RE.test(id) || !UUID_RE.test(into) || id === into) redirect("/admin/review?merge_error=1");
+  const { error } = await supabase.rpc("merge_catalog_item", {
+    p_type: catalog === "glazes" ? "glaze" : "clay",
+    p_from: id,
+    p_into: into,
+  });
+  if (error) redirect("/admin/review?merge_error=1");
+  revalidatePath("/admin/review");
+  redirect(`/admin/review?merged=1`);
 }

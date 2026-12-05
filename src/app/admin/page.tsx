@@ -2,21 +2,33 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { InviteCodeForm, StarterCatalogForm } from "@/components/admin/catalog-forms";
 import starter from "@/data/starter-catalog.json";
+import { pendingReviewCount } from "@/lib/catalog-server";
 
 export default async function AdminHome() {
   const supabase = await createClient();
   const count = (table: string) => supabase.from(table).select("id", { count: "exact", head: true });
-  const [glazes, clays, brands, settings] = await Promise.all([
+  const [glazes, clays, brands, settings, pending] = await Promise.all([
     count("glazes"),
     count("clay_bodies"),
     count("brands"),
     supabase.from("site_settings").select("invite_code").maybeSingle(),
+    pendingReviewCount(),
   ]);
   const code = settings.data?.invite_code ?? null;
 
   return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl font-bold">Admin</h1>
+
+      {pending > 0 && (
+        <Link href="/admin/review" className="card flex items-center justify-between gap-3 border-gold transition hover:border-brand">
+          <span>
+            <span className="font-display text-lg font-bold">{pending} to review</span>
+            <span className="block text-sm text-muted">Glazes and clay bodies members added. They show as Unverified until you check them.</span>
+          </span>
+          <span className="text-brand">Review →</span>
+        </Link>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[

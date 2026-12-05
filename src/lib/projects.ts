@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Person } from "@/lib/collections";
 import type { StepKind } from "@/lib/project-options";
+import { shortLabel } from "@/lib/catalog";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const PERSON = "id, username, display_name, avatar_url";
@@ -16,6 +17,8 @@ export type CatalogRef = {
   line: string | null;
   kind: string;
   retired: boolean;
+  /** "pending" = added by a member and not yet checked (Unverified). */
+  status: string;
   brand: string;
 };
 
@@ -73,7 +76,7 @@ export type ProjectSummary = {
 };
 
 type RawRef = Omit<CatalogRef, "brand"> & { brands: { name: string } | null };
-const REF = "id, name, code, line, kind, retired, brands(name)";
+const REF = "id, name, code, line, kind, retired, status, brands(name)";
 
 function toRef(r: RawRef | null): CatalogRef | null {
   if (!r) return null;
@@ -269,7 +272,7 @@ export async function quickPicks(userId: string, type: "glazes" | "clays"): Prom
 }
 
 /** Glaze layers as one line; repeated coats of the same glaze in a row read "×2". */
-export function glazeList(refs: Pick<CatalogRef, "id" | "brand" | "code" | "name">[]) {
+export function glazeList(refs: Pick<CatalogRef, "id" | "brand" | "code" | "name" | "line">[]) {
   const groups: { ref: (typeof refs)[number]; n: number }[] = [];
   for (const r of refs) {
     const last = groups.at(-1);
@@ -339,8 +342,8 @@ export async function recentResults(limit = 8): Promise<ResultCard[]> {
   });
 }
 
-export function refLabel(r: Pick<CatalogRef, "brand" | "code" | "name">) {
-  return [r.brand, r.code, r.name].filter(Boolean).join(" ");
+export function refLabel(r: Pick<CatalogRef, "brand" | "code" | "name"> & { line?: string | null }) {
+  return shortLabel(r);
 }
 
 /** For owner-only pages: the signed-in member and their project, or a redirect / 404. */
@@ -353,5 +356,5 @@ export async function requireOwnProject(id: string, next: string) {
 }
 
 export function toPickerItem(r: CatalogRef | null) {
-  return r ? { id: r.id, name: r.name, code: r.code, line: r.line, kind: r.kind, brand: r.brand } : null;
+  return r ? { id: r.id, name: r.name, code: r.code, line: r.line, kind: r.kind, brand: r.brand, status: r.status } : null;
 }

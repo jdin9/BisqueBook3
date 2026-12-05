@@ -21,7 +21,10 @@ export default async function MyProjects({ searchParams }: PageProps<"/projects"
           <h1 className="font-display text-3xl font-bold sm:text-4xl">My projects</h1>
           <p className="mt-1 text-muted">Log each piece as you go: glaze layers, firings and how it turned out.</p>
         </div>
-        <Link href="/projects/new" className="btn-primary">Start a project</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/recipes" className="text-sm font-semibold text-brand hover:underline">My recipes</Link>
+          <Link href="/projects/new" className="btn-primary">Start a project</Link>
+        </div>
       </section>
 
       {deleted && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Project deleted.</p>}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
+import { UnverifiedTag } from "@/components/projects/catalog-picker";
 import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
@@ -76,7 +77,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           <dl className="space-y-3 text-sm">
             <div>
               <dt className="font-semibold">Clay body</dt>
-              <dd className="text-muted">{project.clay ? refLabel(project.clay) : "Not recorded"}</dd>
+              <dd className="text-muted">{project.clay ? <>{refLabel(project.clay)}{project.clay.status === "pending" && <UnverifiedTag />}</> : "Not recorded"}</dd>
             </div>
             {results.length === 0 ? (
               <div>
