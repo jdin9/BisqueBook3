@@ -23,7 +23,7 @@ export default async function MyProjects({ searchParams }: PageProps<"/projects"
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/recipes" className="text-sm font-semibold text-brand hover:underline">My recipes</Link>
-          <Link href="/projects/new" className="btn-primary">Start a project</Link>
+          <Link href="/projects/new" className="btn-primary" data-tour="new-project">Start a project</Link>
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { siteIsPrivate } from "@/lib/site";
 import { Assistant, Merriweather_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
+import { TourMount } from "@/components/tour-mount";
 import { ConfigNotice } from "@/components/config-notice";
 import "./globals.css";
 
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ConfigNotice />
         <SiteHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:px-6">{children}</main>
+        <TourMount />
         <footer className="space-y-1 print:hidden border-t border-line px-4 py-6 text-center text-sm text-muted">
           <p>
             The Mudroom is part of{" "}

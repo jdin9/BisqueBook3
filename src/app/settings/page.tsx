@@ -31,7 +31,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       {saved === "password" && <FormMessage message="Password updated." />}
 
       <section className="card space-y-5">
-        <h2 className="text-lg font-semibold">Profile</h2>
+        <h2 className="text-lg font-semibold" data-tour="profile">Profile</h2>
         <AvatarUpload userId={profile.id} url={profile.avatar_url}
           name={profile.display_name ?? profile.username} />
         <ProfileForm profile={profile} />

@@ -64,7 +64,7 @@ export function SiteMenu({ items, signOut }: { items: MenuItem[]; signOut?: (fd:
 
   return (
     <div ref={box} className="relative">
-      <button ref={button} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu"
+      <button ref={button} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" data-tour="menu"
         aria-label={badges ? `Menu, ${badges} waiting` : "Menu"}
         className="relative flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1.5 text-sm font-semibold hover:bg-white/10">
         <svg viewBox="0 0 20 20" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

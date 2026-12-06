@@ -67,6 +67,7 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
         {viewer && <Link href="/saved" className="btn-secondary text-sm">♡ Saved</Link>}
       </div>
 
+      <div data-tour="catalogue-filters">
       <FilterBar
         filters={filters}
         labels={labels}
@@ -77,6 +78,7 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
         signedIn={!!viewer}
         myGlazes={myGlazes}
       />
+      </div>
 
       {filters.mine && myGlazes === 0 && (
         <p role="status" className="rounded-lg bg-gold/20 px-4 py-2.5 text-sm">

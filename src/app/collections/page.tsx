@@ -27,8 +27,8 @@ export default async function CollectionsPage({ searchParams }: PageProps<"/coll
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/join" className="btn-secondary">Have a studio code?</Link>
-          <Link href={profile ? "/collections/new" : "/sign-up"} className="btn-primary">
+          <Link href="/join" className="btn-secondary" data-tour="join">Have a studio code?</Link>
+          <Link data-tour="new-collection" href={profile ? "/collections/new" : "/sign-up"} className="btn-primary">
             {profile ? "Start a collection" : "Join to start a collection"}
           </Link>
         </div>

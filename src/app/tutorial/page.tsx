@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getCurrentProfile } from "@/lib/profile";
+import { StartTourButton } from "@/components/tour";
 
 export const metadata: Metadata = { title: "Tutorial" };
 
@@ -39,34 +41,38 @@ const SECTIONS: { heading: string; intro: string; steps: Step[] }[] = [
   },
 ];
 
-export default function TutorialPage() {
+export default async function TutorialPage() {
+  const profile = await getCurrentProfile();
   const starts = SECTIONS.map((_, i) => SECTIONS.slice(0, i).reduce((t, s) => t + s.steps.length, 0));
   return (
-    <div className="mx-auto max-w-2xl space-y-10">
-      <div>
-        <h1 className="font-display text-3xl font-bold">Tutorial</h1>
-        <p className="mt-2 text-lg text-muted">
-          The Mudroom is a shared logbook for pottery: what went on each piece, and how it came out of the kiln.
+    <div className="mx-auto max-w-2xl space-y-8">
+      <div className="card space-y-4 bg-brand-soft/60 text-center sm:p-8">
+        <h1 className="font-display text-3xl font-bold">Take the tour</h1>
+        <p className="text-lg text-muted">
+          A one-minute walk through the Mudroom. We&apos;ll go page by page and point out what&apos;s where: the catalogue, logging
+          your pieces, collections, studios and firing.
         </p>
+        <StartTourButton className="btn-primary px-6 py-3 text-base">Start the tour →</StartTourButton>
+        <p className="text-xs text-muted">Use Next and Back to move along, or End tour to stop. You can take it again any time.</p>
+      </div>
+
+      <details className="group space-y-4">
+        <summary className="cursor-pointer font-semibold text-brand">Prefer to read? The whole guide, step by step</summary>
         <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2 text-sm">
           {SECTIONS.map((s, i) => (
             <a key={s.heading} href={`#part-${i + 1}`} className="rounded-full border border-line bg-surface px-3 py-1.5 font-medium hover:border-brand">{s.heading}</a>
           ))}
         </nav>
-      </div>
-
-      {SECTIONS.map((s, i) => (
-        <section key={s.heading} id={`part-${i + 1}`} className="scroll-mt-24 space-y-3">
-          <div>
-            <h2 className="font-display text-2xl font-bold">{s.heading}</h2>
-            <p className="mt-1 text-muted">{s.intro}</p>
-          </div>
-          <ol className="space-y-3">
-            {s.steps.map((step, j) => {
-              const n = starts[i] + j + 1;
-              return (
+        {SECTIONS.map((s, i) => (
+          <section key={s.heading} id={`part-${i + 1}`} className="scroll-mt-24 space-y-3 pt-4">
+            <div>
+              <h2 className="font-display text-2xl font-bold">{s.heading}</h2>
+              <p className="mt-1 text-muted">{s.intro}</p>
+            </div>
+            <ol className="space-y-3">
+              {s.steps.map((step, j) => (
                 <li key={step.title} className="card flex gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand font-display font-bold text-gold">{n}</span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand font-display font-bold text-gold">{starts[i] + j + 1}</span>
                   <div>
                     <h3 className="font-semibold">{step.title}</h3>
                     <p className="mt-1 text-muted">{step.body}</p>
@@ -75,16 +81,18 @@ export default function TutorialPage() {
                     )}
                   </div>
                 </li>
-              );
-            })}
-          </ol>
-        </section>
-      ))}
+              ))}
+            </ol>
+          </section>
+        ))}
+      </details>
 
-      <div className="card bg-brand-soft/60 text-center">
-        <p className="font-semibold">It&apos;s free to join.</p>
-        <Link href="/sign-up" className="btn-primary mt-4">Get started</Link>
-      </div>
+      {!profile && (
+        <div className="card text-center" data-tour="sign-up">
+          <p className="font-semibold">It&apos;s free to join.</p>
+          <Link href="/sign-up" className="btn-primary mt-4">Get started</Link>
+        </div>
+      )}
     </div>
   );
 }
