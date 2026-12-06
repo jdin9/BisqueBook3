@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { UnverifiedTag } from "@/components/projects/catalog-picker";
-import { RECIPE_BRAND } from "@/lib/catalog";
+import { catalogHref } from "@/lib/catalog";
 import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
@@ -94,9 +94,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               <dd className="text-muted">
                 {project.clay ? (
                   <>
-                    {project.clay.brand === RECIPE_BRAND
-                      ? <Link href={`/recipes/${project.clay.id}`} className="hover:underline">{refLabel(project.clay)}</Link>
-                      : refLabel(project.clay)}
+                    <Link href={catalogHref("clays", project.clay)} className="hover:underline">{refLabel(project.clay)}</Link>
                     {project.clay.status === "pending" && <UnverifiedTag />}
                   </>
                 ) : "Not recorded"}

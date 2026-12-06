@@ -5,6 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { ProjectCard } from "@/components/projects/project-card";
 import { getCurrentProfile } from "@/lib/profile";
 import { getRecipe, projectsUsing } from "@/lib/recipes";
+import { getRatings } from "@/lib/catalog-pages";
+import { RatingsSection } from "@/components/catalog/ratings";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
   const r = await getRecipe((await params).id);
@@ -15,7 +17,10 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const { id } = await params;
   const [recipe, viewer, sp] = await Promise.all([getRecipe(id), getCurrentProfile(), searchParams]);
   if (!recipe) notFound();
-  const projects = await projectsUsing(recipe.type, recipe.id);
+  const [projects, ratings] = await Promise.all([
+    projectsUsing(recipe.type, recipe.id),
+    getRatings(recipe.type, recipe.id, viewer?.id ?? null),
+  ]);
   const clay = recipe.type === "clays";
   const isOwner = !!viewer && viewer.id === recipe.owner?.id;
   const owner = recipe.owner;
@@ -71,6 +76,10 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
           </div>
         )}
       </section>
+
+      <RatingsSection type={recipe.type} id={recipe.id} noun={clay ? "clay" : "recipe"} ratings={ratings} signedIn={!!viewer}
+        back={`/recipes/${recipe.id}`}
+        status={{ rated: sp.rated === "1", unrated: sp.unrated === "1", error: typeof sp.rating_error === "string" ? sp.rating_error : undefined }} />
 
       <p className="border-t border-line pt-4 text-xs text-muted">
         Recipes are shared by members and aren&apos;t tested by the Mudroom. Wear a mask when handling dry

@@ -24,6 +24,8 @@ export type FilterKey = ListKey | "recipes";
 
 export type Filters = Partial<Record<ListKey, string[]>> & {
   glaze_mode?: "any";
+  /** Only pieces with no glazes but these (a glaze "on its own"). Used by glaze pages. */
+  exact?: boolean;
   recipes?: boolean;
   mine?: boolean;
 };

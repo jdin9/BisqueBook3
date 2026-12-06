@@ -4,7 +4,7 @@ import { glazeList, refLabel } from "@/lib/projects";
 import { deleteStep } from "@/app/projects/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { UnverifiedTag } from "@/components/projects/catalog-picker";
-import { RECIPE_BRAND } from "@/lib/catalog";
+import { catalogHref } from "@/lib/catalog";
 
 const KIND_LABEL = { start: "Started", glaze: "Glaze layer", firing: "Firing", note: "Note" } as const;
 const KIND_DOT = { start: "bg-brand", glaze: "bg-gold", firing: "bg-orange-700", note: "bg-muted" } as const;
@@ -62,11 +62,7 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
             {step.kind === "glaze" && step.glaze && (
               <div className="mt-1">
                 <p className="font-display text-lg font-bold">
-                  {step.glaze.brand === RECIPE_BRAND ? (
-                    <Link href={`/recipes/${step.glaze.id}`} className="hover:underline">{refLabel(step.glaze)}</Link>
-                  ) : (
-                    refLabel(step.glaze)
-                  )}
+                  <Link href={catalogHref("glazes", step.glaze)} className="hover:underline">{refLabel(step.glaze)}</Link>
                   {step.glaze.status === "pending" && <UnverifiedTag />}
                   {step.glaze.kind === "underglaze" && <span className="ml-2 align-middle text-xs font-normal text-muted">underglaze</span>}
                 </p>

@@ -58,7 +58,8 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Favourites: the ♡ on any result saves it to "Try later", and members make their own folders (up to 50) under Saved (/saved). Folders are private
 - Visitors see the photos everywhere, but a project's details (clay, layers, firings, notes) and recipe ingredients need an account. This is a sign-up nudge in the pages, not a privacy setting: public projects stay readable through the API
 
-Next: glaze pages showing every result that used the glaze.
+- Glaze pages (/glazes/[id]) and clay body pages (/clays/[id]): what it is, every piece made with it ("on its own" for glazes), what it's most often layered with (or the glazes used most on a clay), quick cone/atmosphere/clay colour filters, whether it's on your shelf (or a link to suggest it), and ratings. Glaze and clay names link here from timelines, projects and collections; custom recipes keep their recipe page
+- Ratings: 1 to 5 stars and an optional note on a glaze, clay body or recipe, one per member, only from members who've logged a piece with it (enforced in the database). Merging a duplicate moves its ratings
 
 ### Making someone an admin
 

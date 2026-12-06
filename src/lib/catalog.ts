@@ -82,3 +82,9 @@ export function shortLabel(r: { brand: string; code?: string | null; name: strin
   if (r.brand === RECIPE_BRAND) return `${r.name} (recipe${r.line ? ` ${r.line}` : ""})`;
   return [r.brand, r.code, r.name].filter(Boolean).join(" ");
 }
+
+/** Where a catalog item's page is: its recipe page for custom recipes. */
+export function catalogHref(type: CatalogKind, item: { id: string; brand: string }) {
+  if (item.brand === RECIPE_BRAND) return `/recipes/${item.id}`;
+  return `/${type === "glazes" ? "glazes" : "clays"}/${item.id}`;
+}

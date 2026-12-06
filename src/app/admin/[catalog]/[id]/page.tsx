@@ -27,6 +27,7 @@ export default async function EditCatalogItem({ params, searchParams }: PageProp
     <div className="max-w-2xl space-y-5">
       <Link href={`/admin/${catalog}`} className="text-sm text-muted hover:text-foreground">← {config.title}</Link>
       <h1 className="font-display text-3xl font-bold">{[item.code, item.name].filter(Boolean).join(" ")}</h1>
+      <Link href={`/${catalog}/${item.id}`} className="inline-block text-sm font-semibold text-brand hover:underline">View its public page →</Link>
       {sp.saved && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Saved.</p>}
       {item.status === "pending" && (
         <form action={approveCatalogItem} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gold/20 px-3 py-2 text-sm">
