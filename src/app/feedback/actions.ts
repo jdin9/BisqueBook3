@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/app/auth/actions";
 import { isFeedbackKind } from "@/lib/feedback";
@@ -47,4 +48,17 @@ export async function sendFeedback(_prev: FormState, formData: FormData): Promis
       ? "Thanks! Your message was sent. You'll see our reply below, and we'll let you know with a notification."
       : "Thanks! Your message was sent. We'll reply by email.",
   };
+}
+
+/** The member replies in their conversation with the team. */
+export async function replyToFeedback(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const body = String(formData.get("body") ?? "").trim().slice(0, 4000);
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) redirect("/sign-in?next=/feedback");
+  if (body) await supabase.from("feedback_messages").insert({ feedback_id: id, author_id: claims.claims.sub, body });
+  revalidatePath("/feedback");
+  revalidatePath("/admin", "layout");
+  redirect(`/feedback#f-${id}`);
 }

@@ -400,16 +400,23 @@ export async function deleteReportedProject(formData: FormData): Promise<void> {
 // Feedback
 // ---------------------------------------------------------------------------
 
-/** Reply to feedback (the member gets a notification) and/or mark it done or open again. */
-export async function answerFeedback(formData: FormData): Promise<void> {
+/** The team replies in a feedback conversation (the member gets a notification). */
+export async function replyFeedback(formData: FormData): Promise<void> {
   const supabase = await requireAdmin();
   const id = String(formData.get("id"));
-  const reply = String(formData.get("reply") ?? "").trim().slice(0, 4000);
-  const status = formData.get("status") === "open" ? "open" : "done";
+  const body = String(formData.get("body") ?? "").trim().slice(0, 4000);
   const { data: claims } = await supabase.auth.getClaims();
-  const patch: Record<string, unknown> = { status };
-  if (reply) Object.assign(patch, { reply, replied_at: new Date().toISOString(), replied_by: claims?.claims?.sub ?? null });
-  await supabase.from("feedback").update(patch).eq("id", id);
+  if (body) await supabase.from("feedback_messages").insert({ feedback_id: id, author_id: claims?.claims?.sub, body });
   revalidatePath("/", "layout");
-  redirect(`/admin/feedback${status === "open" ? "" : "?done=1"}#f-${id}`);
+  redirect(`/admin/feedback${formData.get("tab") === "done" ? "?tab=done" : ""}#f-${id}`);
+}
+
+/** Mark feedback done, or move it back to To do. */
+export async function setFeedbackStatus(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id"));
+  const status = formData.get("status") === "open" ? "open" : "done";
+  await supabase.from("feedback").update({ status }).eq("id", id);
+  revalidatePath("/", "layout");
+  redirect(`/admin/feedback${status === "done" ? "?done=1" : "?tab=done&reopened=1"}`);
 }
