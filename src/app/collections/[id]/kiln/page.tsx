@@ -6,8 +6,7 @@ import { collectionRole, firingPresets, getCollection, presetSummary } from "@/l
 import { kilnLoads } from "@/lib/studios";
 import { fullnessLabel, studioKilns } from "@/lib/kilns";
 import { formatDate } from "@/components/projects/timeline";
-import { createKilnLoad } from "@/app/studios/actions";
-import { SubmitButton } from "@/components/form-bits";
+import { StartLoadForm } from "@/components/projects/project-forms";
 
 export const metadata: Metadata = { title: "Kiln loads" };
 
@@ -48,51 +47,17 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
         </p>
       </div>
       {sp.deleted && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Load deleted.</p>}
-      {(sp.pick || sp.load_error) && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          {sp.pick ? "Choose which firing it is." : "Couldn't start the load. Please try again."}
-        </p>
-      )}
 
       <section className="card space-y-4">
         <h2 className="font-display text-xl font-bold">Start a kiln load</h2>
-        {presets.length === 0 ? (
+        {presets.length === 0 && (
           <p className="text-sm text-muted">
-            First add the firings your kilns run, like a cone 04 bisque and a cone 6 glaze.{" "}
+            Tip: add the firings your kilns usually run, like a cone 04 bisque and a cone 6 glaze, to start loads in one tap.{" "}
             <Link href={`/collections/${c.id}/firings/new`} className="font-semibold text-brand hover:underline">Add a studio firing</Link>
           </p>
-        ) : (
-          <form action={createKilnLoad} className="space-y-4">
-            <input type="hidden" name="collection_id" value={c.id} />
-            <fieldset className="space-y-2">
-              <legend className="field-label">Which firing?</legend>
-              {presets.map((p, i) => (
-                <label key={p.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2.5 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
-                  <input type="radio" name="preset_id" value={p.id} defaultChecked={i === 0} className="mt-1 accent-[var(--color-brand)]" />
-                  <span>
-                    <span className="block font-medium">{p.name}</span>
-                    <span className="block text-sm text-muted">{presetSummary(p)}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            {activeKilns.length > 0 && (
-              <div>
-                <label htmlFor="kiln_id" className="field-label">Kiln</label>
-                <select id="kiln_id" name="kiln_id" defaultValue={activeKilns.length === 1 ? activeKilns[0].id : ""} className="field-input max-w-xs">
-                  <option value="">Not set</option>
-                  {activeKilns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-                </select>
-              </div>
-            )}
-            <div>
-              <label htmlFor="name" className="field-label">Name (optional)</label>
-              <input id="name" name="name" maxLength={80} className="field-input" placeholder="e.g. Big kiln, Friday" />
-              <p className="field-hint">Leave blank to use the firing&apos;s name.</p>
-            </div>
-            <SubmitButton className="btn-primary" pendingText="Starting…">Start loading</SubmitButton>
-          </form>
         )}
+        <StartLoadForm collectionId={c.id} presets={presets.map((p) => ({ id: p.id, name: p.name, summary: presetSummary(p) }))}
+          kilns={activeKilns.map((k) => ({ id: k.id, name: k.name }))} />
       </section>
 
       <section className="space-y-3">

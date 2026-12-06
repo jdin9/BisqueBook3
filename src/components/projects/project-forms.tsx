@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { FormState } from "@/app/auth/actions";
 import { createProject, saveStep, updateProject } from "@/app/projects/actions";
 import { saveFiringPreset } from "@/app/collections/actions";
+import { createKilnLoad } from "@/app/studios/actions";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Chips } from "@/components/chips";
 import { CatalogPicker, type PickerItem } from "@/components/projects/catalog-picker";
@@ -415,6 +416,74 @@ export function FiringPresetForm({
         <SubmitButton className="btn-primary">{preset ? "Save changes" : "Add studio firing"}</SubmitButton>
         <Link href={`/collections/${collectionId}?tab=firings`} className="btn-secondary">Cancel</Link>
       </div>
+    </form>
+  );
+}
+
+/** Start a kiln load: one of the studio's firings, or a custom one for something new. */
+export function StartLoadForm({
+  collectionId,
+  presets,
+  kilns,
+}: {
+  collectionId: string;
+  presets: { id: string; name: string; summary: string }[];
+  kilns: { id: string; name: string }[];
+}) {
+  const [state, action] = useActionState(createKilnLoad, initial);
+  const v = useFields(state);
+  const [choice, setChoice] = useState(v.one("preset_id", presets[0]?.id ?? "custom"));
+  const [firingType, setFiringType] = useState(v.one("firing_type"));
+  const custom = choice === "custom";
+  const option = "flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2.5 has-[:checked]:border-brand has-[:checked]:bg-brand-soft";
+  return (
+    <form action={action} className="space-y-4" aria-label="Start a kiln load">
+      <input type="hidden" name="collection_id" value={collectionId} />
+      <fieldset className="space-y-2">
+        <legend className="field-label">Which firing?</legend>
+        {presets.map((p) => (
+          <label key={p.id} className={option}>
+            <input type="radio" name="preset_id" value={p.id} checked={choice === p.id} onChange={() => setChoice(p.id)} className="mt-1 accent-[var(--color-brand)]" />
+            <span>
+              <span className="block font-medium">{p.name}</span>
+              <span className="block text-sm text-muted">{p.summary}</span>
+            </span>
+          </label>
+        ))}
+        <label className={option}>
+          <input type="radio" name="preset_id" value="custom" checked={custom} onChange={() => setChoice("custom")} className="mt-1 accent-[var(--color-brand)]" />
+          <span>
+            <span className="block font-medium">Custom firing</span>
+            <span className="block text-sm text-muted">Trying something new? Set the cone, atmosphere and schedule for this load.</span>
+          </span>
+        </label>
+      </fieldset>
+      {custom && (
+        <div className="space-y-5 rounded-xl border border-line bg-surface p-4" data-custom-firing>
+          <FiringFields one={v.one} saved={{}} firingType={firingType} setFiringType={setFiringType} withSchedule />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="save_preset" defaultChecked={v.one("save_preset") === "on"} className="size-4 accent-[var(--color-brand)]" />
+            Save it as a studio firing for next time (it uses the name below)
+          </label>
+        </div>
+      )}
+      {kilns.length > 0 && (
+        <div>
+          <label htmlFor="kiln_id" className="field-label">Kiln</label>
+          <select id="kiln_id" name="kiln_id" defaultValue={v.one("kiln_id", kilns.length === 1 ? kilns[0].id : "")} className="field-input max-w-xs">
+            <option value="">Not set</option>
+            {kilns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+          </select>
+        </div>
+      )}
+      <div>
+        <label htmlFor="name" className="field-label">Name (optional)</label>
+        <input id="name" name="name" maxLength={80} defaultValue={v.one("name")} className="field-input"
+          placeholder={custom ? "e.g. Crystalline test, cone 6" : "e.g. Big kiln, Friday"} />
+        <p className="field-hint">{custom ? "Leave blank to name it after the firing, like “Glaze firing, cone 6”." : "Leave blank to use the firing's name."}</p>
+      </div>
+      <FormMessage error={state.error} />
+      <SubmitButton className="btn-primary" pendingText="Starting…">Start loading</SubmitButton>
     </form>
   );
 }

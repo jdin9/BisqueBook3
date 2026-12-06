@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PHOTO_BUCKET } from "@/lib/project-options";
+import { parseFiring } from "@/lib/firing-form";
+import type { FormState } from "@/app/auth/actions";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -124,26 +126,50 @@ export async function findStudio(formData: FormData): Promise<void> {
 // Kiln loads (owner and managers)
 // ---------------------------------------------------------------------------
 
-export async function createKilnLoad(formData: FormData): Promise<void> {
+export async function createKilnLoad(_prev: FormState, formData: FormData): Promise<FormState> {
   const cid = id(formData, "collection_id");
   const presetId = String(formData.get("preset_id") ?? "");
   const { supabase, userId } = await requireMember(`/collections/${cid}/kiln`);
-  if (!UUID.test(presetId)) redirect(`/collections/${cid}/kiln?pick=1`);
-  const { data: p } = await supabase
-    .from("collection_firings")
-    .select("id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes")
-    .eq("id", presetId)
-    .eq("collection_id", cid)
-    .maybeSingle();
-  if (!p) redirect(`/collections/${cid}/kiln?pick=1`);
+  const fields: Record<string, string> = {};
+  for (const key of new Set(formData.keys())) if (!key.startsWith("$")) fields[key] = formData.getAll(key).map(String).join("|");
   const label = String(formData.get("name") ?? "").trim().slice(0, 80);
-  const { id: presetRow, ...firing } = p;
+
+  let row: Record<string, unknown>;
+  if (presetId === "custom") {
+    // Something new: the firing's details typed in, optionally kept as a studio firing for next time.
+    const firing = parseFiring(formData);
+    if (typeof firing === "string") return { error: firing, fields };
+    const auto = `${firing.firing_type === "bisque" ? "Bisque" : "Glaze"} firing${firing.cone ? `, cone ${firing.cone}` : ""}`;
+    let preset: string | null = null;
+    if (formData.get("save_preset") === "on") {
+      const { data: saved, error } = await supabase
+        .from("collection_firings")
+        .insert({ collection_id: cid, name: (label || auto).slice(0, 60), ...firing, created_by: userId })
+        .select("id")
+        .single();
+      if (error || !saved) return { error: "Couldn't save it as a studio firing. Untick that box to just start the load.", fields };
+      preset = saved.id;
+      revalidatePath(`/collections/${cid}`);
+    }
+    row = { ...firing, preset_id: preset, name: label || auto };
+  } else {
+    if (!UUID.test(presetId)) return { error: "Choose a firing, or Custom for something new.", fields };
+    const { data: p } = await supabase
+      .from("collection_firings")
+      .select("id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes")
+      .eq("id", presetId)
+      .eq("collection_id", cid)
+      .maybeSingle();
+    if (!p) return { error: "Choose a firing, or Custom for something new.", fields };
+    const { id: presetRow, ...firing } = p;
+    row = { ...firing, preset_id: presetRow, name: label || p.name };
+  }
   const { data, error } = await supabase
     .from("kiln_loads")
-    .insert({ collection_id: cid, preset_id: presetRow, ...firing, name: label || p.name, created_by: userId })
+    .insert({ collection_id: cid, ...row, created_by: userId })
     .select("id")
     .single();
-  if (error || !data) redirect(`/collections/${cid}/kiln?load_error=1`);
+  if (error || !data) return { error: "Couldn't start the load. Only the studio's owner and managers can.", fields };
   const kiln = String(formData.get("kiln_id") ?? "");
   if (UUID.test(kiln)) await supabase.rpc("set_kiln_load_kiln", { p_load: data.id, p_kiln: kiln });
   redirect(`/collections/${cid}/kiln/${data.id}`);
