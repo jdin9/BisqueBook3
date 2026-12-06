@@ -70,7 +70,7 @@ export function SiteMenu({ items, signOut }: { items: MenuItem[]; signOut?: (fd:
         <svg viewBox="0 0 20 20" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           {open ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}
         </svg>
-        <span className="hidden min-[390px]:inline">Menu</span>
+        <span className="hidden min-[420px]:inline">Menu</span>
         {/* What's waiting inside: everything on phones; on wider screens, only what the bar doesn't show. */}
         {badges > 0 && <span className="rounded-full bg-gold px-1.5 py-px text-xs text-brand-dark md:hidden" aria-hidden>{badges}</span>}
         {hiddenBadges > 0 && <span className="hidden rounded-full bg-gold px-1.5 py-px text-xs text-brand-dark md:inline" aria-hidden>{hiddenBadges}</span>}

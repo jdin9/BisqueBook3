@@ -14,6 +14,7 @@ type Step = { path: string; target?: string; title: string; body: string };
 const MEMBER: Step[] = [
   { path: "/", title: "Welcome to the Mudroom", body: "A quick walk through the site, about a minute. Use Next and Back, or End tour to leave at any time." },
   { path: "/", target: "[data-tour=menu]", title: "The menu", body: "Everything lives in here. On a computer, Catalogue, Projects and Firing are also right in the bar." },
+  { path: "/", target: "[data-tour=notifications]", title: "Notifications", body: "The bell lights up when your studio puts your piece in the kiln or fires it, reports a problem, or when someone follows you, saves your work or suggests a glaze." },
   { path: "/catalogue", target: "main h1", title: "The catalogue", body: "Every piece shared in the Mudroom, with the glazes, layers and firing behind it. Tap any piece to see how it was made." },
   { path: "/catalogue", target: "[data-tour=catalogue-filters]", title: "Find what you can make", body: "Search and filter by glaze, cone, firing or result, or narrow it down to the glazes in your collections." },
   { path: "/projects", target: "[data-tour=new-project]", title: "Log your pieces", body: "Start a project for each piece. Add every glaze layer and firing, with photos, as they happen. The last photo becomes its main photo." },
@@ -30,8 +31,8 @@ const MEMBER: Step[] = [
 const VISITOR: Step[] = [
   MEMBER[0],
   MEMBER[1],
-  MEMBER[2],
   MEMBER[3],
+  MEMBER[4],
   { path: "/collections", target: "main h1", title: "Collections and studios", body: "Sets of glazes and clays, like a studio's shelf. Join your studio with its code, and filter the catalogue to what you can make." },
   { path: "/tutorial", target: "[data-tour=sign-up]", title: "Log your own pieces", body: "With a free account you can log every piece from greenware to final firing, save favourites, follow potters and fire with your studio." },
 ];

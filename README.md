@@ -14,7 +14,8 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Password reset by email
 - Settings: profile photo (location data stripped), username, display name, bio
 - Home page: welcome, member count, recent members, gallery placeholder; Tutorial page with a guided tour (`components/tour.tsx`: steps through the real pages, highlighting `data-tour` targets) and the written guide
-- 4 Pottery branding: logo, colours and fonts from 4pottery.ca
+- 4 Pottery branding: logo, colours and fonts from 4pottery.ca; the logo in the header links to 4pottery.ca and "The Mudroom" to the home page
+- Notifications (/notifications, the bell in the header with an unread count): your piece went into a kiln load or was fired (also when added to a load already fired), the studio reported a problem with it, someone followed you or saved your piece, or a suggestion came in for a collection you own or edit. Written only by database triggers (`notifications` table), never for your own actions; opening the page marks them read, and "Clear all" empties it
 - Public profile pages at `/u/<username>`
 
 **Milestone 2a: Catalog and private testing**
