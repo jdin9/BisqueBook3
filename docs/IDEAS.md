@@ -1,6 +1,6 @@
 # 4 Pottery: Ideas
 
-Last updated: Dec 4, 2026
+Last updated: Dec 6, 2026
 
 ## Vision
 
@@ -21,10 +21,12 @@ The Mudroom comes first. The other zones are queued up to follow, in roughly the
 | **The Wheelhouse** | Classes and learning | Where you learn to throw, and "in your wheelhouse" means your skill set | Idea |
 | **The Neighborhood** | Map and directory of studios, supply shops, and kilns | "What's around you," which keeps the "who else is here" feeling | Idea |
 | **The Kiln Room** | Discussion, Q&A, and chat | Where potters hang out and talk while they wait on a firing | Idea |
-| **The Glaze Lab** | Glaze recipes and results | Potters love sharing and comparing glazes | Idea |
+| **The Pantry** | Glaze recipes and results | Glaze ingredients live on shelves like a pantry, and recipes get shared like cooking | Idea |
 | **The Shelf** | Shop, linked to 4 Pottery products | Finished pieces sit on the shelf | Idea |
 
 Alternates: **The Workbench** for tools, **Open Studio** for classes.
+
+The glaze zone was the Glaze Lab. **The Pantry** is the current pick, but it's still open.
 
 ## The Mudroom (starting here)
 
@@ -42,7 +44,7 @@ Open questions:
 
 - Can anyone browse, or only members?
 - Who moderates posts?
-- Does it link to the Glaze Lab later, for example "see this glaze recipe"?
+- Does it link to the Pantry later, for example "see this glaze recipe"?
 
 ## The Neighborhood (directory and map)
 
