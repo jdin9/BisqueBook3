@@ -195,3 +195,122 @@ export function formatTime(iso: string, withDay = false) {
     ...(withDay && { weekday: "short", month: "short", day: "numeric" }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Kiln health: how each firing went, firing after firing
+// ---------------------------------------------------------------------------
+
+export type Unit = "fahrenheit" | "celsius";
+export const fromF = (f: number, unit: Unit) => (unit === "celsius" ? ((f - 32) * 5) / 9 : f);
+/** A rate of change (degrees per hour) in the given unit. */
+export const rateIn = (perHourF: number, unit: Unit) => (unit === "celsius" ? (perHourF * 5) / 9 : perHourF);
+export const unitSign = (unit: Unit) => (unit === "celsius" ? "°C" : "°F");
+
+export type FiringStat = {
+  id: string;
+  name: string;
+  fired_on: string;
+  firing_type: "bisque" | "glaze";
+  cone: string | null;
+  /** Average climb from the first reading to the peak, °F per hour. */
+  rateF: number | null;
+  peakF: number | null;
+  /** Start to peak, in minutes. */
+  toPeak: number | null;
+  /** Start to shut-off, in minutes (only when both times are known). */
+  minutes: number | null;
+  afterElements: boolean;
+};
+
+export type KilnHealth = {
+  firings: FiringStat[];
+  unit: Unit;
+  /** What the trend says, if there's enough to say anything. */
+  verdict: { level: "ok" | "watch" | "unknown"; text: string };
+};
+
+/** Each kiln's fired loads with what their logs say: heating rate, peak, firing time. */
+export async function kilnHealth(kilns: StudioKiln[]): Promise<Record<string, KilnHealth>> {
+  if (!kilns.length) return {};
+  const supabase = await createClient();
+  const { data: loads } = await supabase
+    .from("kiln_loads")
+    .select("id, name, kiln_id, firing_type, cone, fired_on")
+    .in("kiln_id", kilns.map((k) => k.id))
+    .eq("status", "fired")
+    .order("fired_on")
+    .limit(2000);
+  const ids = (loads ?? []).map((l) => l.id);
+  const { data: events } = ids.length
+    ? await supabase
+        .from("kiln_load_events")
+        .select("load_id, kind, at, temperature, temperature_unit, time_unknown")
+        .in("load_id", ids)
+        .order("at")
+        .limit(50000)
+    : { data: [] };
+  type Ev = { load_id: string; kind: string; at: string; temperature: number | null; temperature_unit: Unit | null; time_unknown: boolean };
+  const byLoad = new Map<string, Ev[]>();
+  for (const e of (events ?? []) as Ev[]) byLoad.set(e.load_id, [...(byLoad.get(e.load_id) ?? []), e]);
+
+  const out: Record<string, KilnHealth> = {};
+  for (const k of kilns) {
+    const units: Record<Unit, number> = { fahrenheit: 0, celsius: 0 };
+    const firings: FiringStat[] = [];
+    for (const l of (loads ?? []).filter((x) => x.kiln_id === k.id && x.fired_on)) {
+      const evs = (byLoad.get(l.id) ?? []).filter((e) => !e.time_unknown);
+      const readings = evs
+        .filter((e) => e.temperature !== null)
+        .map((e) => {
+          if (e.temperature_unit) units[e.temperature_unit]++;
+          return { at: Date.parse(e.at), f: toF(Number(e.temperature), e.temperature_unit) };
+        });
+      const start = Date.parse((evs.find((e) => e.kind === "start") ?? evs[0])?.at ?? "") || null;
+      const shut = evs.findLast((e) => e.kind === "shutoff");
+      const peak = readings.reduce<{ at: number; f: number } | null>((p, r) => (!p || r.f > p.f ? r : p), null);
+      const first = readings[0];
+      const hours = peak && first ? (peak.at - first.at) / 3_600_000 : 0;
+      firings.push({
+        id: l.id,
+        name: l.name,
+        fired_on: l.fired_on!,
+        firing_type: l.firing_type,
+        cone: l.cone,
+        rateF: peak && first && hours >= 0.5 && peak.f > first.f ? Math.round((peak.f - first.f) / hours) : null,
+        peakF: peak ? Math.round(peak.f) : null,
+        toPeak: peak && start ? Math.round((peak.at - start) / 60000) : null,
+        minutes: start && shut ? Math.max(0, Math.round((Date.parse(shut.at) - start) / 60000)) : null,
+        afterElements: !k.elements_replaced_on || l.fired_on! >= k.elements_replaced_on,
+      });
+    }
+    out[k.id] = { firings, unit: units.celsius > units.fahrenheit ? "celsius" : "fahrenheit", verdict: verdict(firings) };
+  }
+  return out;
+}
+
+/**
+ * Worn elements heat more slowly. Compare the latest firings' heating rate with
+ * the first ones since the elements were replaced, firing type by firing type.
+ */
+function verdict(firings: FiringStat[]): KilnHealth["verdict"] {
+  const notes: string[] = [];
+  let watch = false;
+  for (const type of ["glaze", "bisque"] as const) {
+    const rated = firings.filter((f) => f.firing_type === type && f.afterElements && f.rateF !== null);
+    if (rated.length < 6) continue;
+    const avg = (xs: FiringStat[]) => xs.reduce((s, f) => s + f.rateF!, 0) / xs.length;
+    const early = avg(rated.slice(0, 3));
+    const late = avg(rated.slice(-3));
+    const change = Math.round(((late - early) / early) * 100);
+    if (change <= -15) {
+      watch = true;
+      notes.push(`${type === "glaze" ? "Glaze" : "Bisque"} firings are heating ${-change}% slower than when the elements were new. The elements may be wearing out: worth checking them.`);
+    } else {
+      notes.push(`${type === "glaze" ? "Glaze" : "Bisque"} firings are heating about as fast as when the elements were new (${change > 0 ? "+" : ""}${change}%).`);
+    }
+  }
+  if (!notes.length) {
+    return { level: "unknown", text: "Log temperatures in at least 6 firings of the same kind (since the elements were replaced) to see a trend." };
+  }
+  return { level: watch ? "watch" : "ok", text: notes.join(" ") };
+}

@@ -9,8 +9,9 @@ import { addToKilnLoad, deleteKilnLoad, removeFromKilnLoad, reportProblems } fro
 import { KILN_PROBLEMS, problemList } from "@/lib/kiln-problems";
 import { ConfirmButton } from "@/components/confirm-button";
 import { PhotoField } from "@/components/projects/photo-field";
+import { FiringChart } from "@/components/studios/kiln-charts";
 import { SubmitButton } from "@/components/form-bits";
-import { CONE_RESULTS, EVENT_LABELS, FULLNESS, firingLog, formatDay, formatDuration, formatTime, fullnessLabel, studioKilns } from "@/lib/kilns";
+import { type Unit, unitSign, CONE_RESULTS, EVENT_LABELS, FULLNESS, firingLog, formatDay, formatDuration, formatTime, fullnessLabel, studioKilns } from "@/lib/kilns";
 import { deleteCone, deleteFiringPhoto, deleteLogEntry, setLoadKiln } from "@/app/studios/kiln-actions";
 import { ConeForm, FiringPhotoForm, LogEntryForm } from "@/components/studios/firing-log-forms";
 
@@ -60,6 +61,24 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
   const finished = sp.finished === "1";
   const [log, kilns] = tab === "log" ? await Promise.all([firingLog(load.id), studioKilns(c.id)]) : [null, []];
   const kiln = kilns.find((k) => k.id === load.kiln_id) ?? null;
+  // The temperature chart: timed readings in the log's usual unit, other entries on the time line.
+  const chart = (() => {
+    if (!log) return null;
+    const timed = log.events.filter((e) => e.elapsed !== null);
+    const temps = timed.filter((e) => e.temperature !== null);
+    if (temps.length < 2) return null;
+    const unit: Unit = temps.filter((e) => e.temperature_unit === "celsius").length > temps.length / 2 ? "celsius" : "fahrenheit";
+    const conv = (v: number, u: string | null) => Math.round(u === unit || (!u && unit === "fahrenheit") ? v : u === "celsius" ? (v * 9) / 5 + 32 : ((v - 32) * 5) / 9);
+    const label = (e: (typeof timed)[number]) =>
+      e.kind === "switch" ? `Switch: ${e.switch_name && e.switch_name !== "All" ? `${e.switch_name} → ` : "All → "}${e.switch_setting}`
+      : e.kind === "temperature" ? "Reading" : `${EVENT_LABELS[e.kind]}${e.note ? `: ${e.note}` : ""}`;
+    return {
+      unit: unitSign(unit),
+      readings: temps.map((e) => ({ t: e.elapsed!, v: conv(e.temperature!, e.temperature_unit), time: formatTime(e.at) })),
+      events: timed.filter((e) => e.temperature === null || e.kind === "shutoff").filter((e) => e.kind !== "note" && e.kind !== "temperature")
+        .map((e) => ({ t: e.elapsed!, label: label(e), time: formatTime(e.at) })),
+    };
+  })();
   const adding = loading || sp.add === "1";
   const [candidates, people] = adding && tab === "pieces"
     ? await Promise.all([loadCandidates(load, { q, potter, finished }), studioPeople(c.id, c.owner.id, c.editors.map((e) => e.id))])
@@ -343,6 +362,14 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
             )}
             <LogEntryForm collectionId={c.id} loadId={load.id} switches={kiln?.switches ?? []} started={!!log.started} />
           </section>
+
+          {chart && (
+            <section className="card space-y-2" id="chart">
+              <h2 className="font-display text-xl font-bold">Temperature</h2>
+              <p className="text-xs text-muted">Diamonds on the time line are switch changes, venting and the shut-off. Hover or tap for details.</p>
+              <FiringChart {...chart} type={load.firing_type} />
+            </section>
+          )}
 
           <section id="log" className="scroll-mt-24 space-y-3">
             <h2 className="font-display text-xl font-bold">Log <span className="text-base font-normal text-muted">{log.events.length}</span></h2>

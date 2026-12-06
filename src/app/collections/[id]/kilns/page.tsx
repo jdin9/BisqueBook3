@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, getCollection } from "@/lib/collections";
-import { kilnFiringCounts, kilnSummary, studioKilns } from "@/lib/kilns";
+import { formatDuration, fromF, kilnFiringCounts, rateIn, kilnHealth, kilnSummary, studioKilns, unitSign } from "@/lib/kilns";
+import { KilnHealthChart } from "@/components/studios/kiln-charts";
 import { formatDate } from "@/components/projects/timeline";
 import { deleteKiln } from "@/app/studios/kiln-actions";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -22,7 +23,7 @@ export default async function Kilns({ params, searchParams }: PageProps<"/collec
   const { canEdit } = await collectionRole(c, profile.id);
   if (!c.is_studio || !canEdit) redirect(`/collections/${id}`);
   const kilns = await studioKilns(c.id);
-  const counts = await kilnFiringCounts(kilns);
+  const [counts, health] = await Promise.all([kilnFiringCounts(kilns), kilnHealth(kilns)]);
   const editing = kilns.find((k) => k.id === sp.edit);
 
   return (
@@ -56,6 +57,72 @@ export default async function Kilns({ params, searchParams }: PageProps<"/collec
             </li>
           ))}
         </ul>
+      )}
+
+      {kilns.some((k) => health[k.id]?.firings.length) && (
+        <section className="space-y-6" id="health">
+          <div>
+            <h2 className="font-display text-2xl font-bold">Kiln health</h2>
+            <p className="mt-1 text-sm text-muted">
+              How fast each firing climbed, from the first temperature reading to the peak. Elements wear out slowly, and the first sign is
+              firings that heat more slowly than they used to.
+            </p>
+          </div>
+          {kilns.filter((k) => health[k.id]?.firings.length).map((k) => {
+            const h = health[k.id];
+            const u = unitSign(h.unit);
+            const deg = (f: number | null) => (f === null ? null : `${Math.round(fromF(f, h.unit))}${u}`);
+            const rated = h.firings.filter((f) => f.rateF !== null);
+            const tone = h.verdict.level === "watch" ? "bg-amber-50 text-amber-900" : h.verdict.level === "ok" ? "bg-emerald-50 text-emerald-900" : "bg-brand-soft/60 text-muted";
+            return (
+              <div key={k.id} className="card space-y-4" data-health={k.name}>
+                <h3 className="font-display text-lg font-bold">{k.name}</h3>
+                <p className={`flex gap-2 rounded-lg px-3 py-2 text-sm ${tone}`} data-verdict={h.verdict.level}>
+                  <span aria-hidden>{h.verdict.level === "watch" ? "⚠" : h.verdict.level === "ok" ? "✓" : "ℹ"}</span>
+                  <span>
+                    <strong className="font-semibold">{h.verdict.level === "watch" ? "Check the elements. " : h.verdict.level === "ok" ? "Heating normally. " : "Not enough data yet. "}</strong>
+                    {h.verdict.text}
+                  </span>
+                </p>
+                {rated.length >= 2 ? (
+                  <KilnHealthChart unit={u}
+                    elements={k.elements_replaced_on} elementsLabel={k.elements_replaced_on ? "New elements" : null}
+                    points={rated.map((f) => ({
+                      id: f.id, href: `/collections/${c.id}/kiln/${f.id}?tab=log`, date: f.fired_on, dateLabel: formatDate(f.fired_on), name: f.name,
+                      type: f.firing_type, rate: Math.round(rateIn(f.rateF!, h.unit)),
+                      peak: deg(f.peakF), time: f.minutes !== null ? formatDuration(f.minutes) : null,
+                    }))} />
+                ) : (
+                  <p className="text-sm text-muted">Log at least two temperature readings in each firing to chart how fast it heats.</p>
+                )}
+                <details className="text-sm">
+                  <summary className="cursor-pointer font-semibold text-brand">Every firing ({h.firings.length})</summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[520px] text-left" data-health-table>
+                      <thead className="text-xs text-muted">
+                        <tr><th className="py-1.5 pr-3 font-medium">Fired</th><th className="pr-3 font-medium">Load</th><th className="pr-3 font-medium">Heating rate</th>
+                          <th className="pr-3 font-medium">Peak</th><th className="pr-3 font-medium">To peak</th><th className="font-medium">Firing time</th></tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {[...h.firings].reverse().map((f) => (
+                          <tr key={f.id}>
+                            <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(f.fired_on)}</td>
+                            <td className="pr-3"><Link href={`/collections/${c.id}/kiln/${f.id}?tab=log`} className="hover:underline">{f.name}</Link>
+                              <span className="text-muted"> · {f.firing_type}{f.cone ? `, cone ${f.cone}` : ""}</span></td>
+                            <td className="pr-3 tabular-nums">{f.rateF !== null ? `${Math.round(rateIn(f.rateF, h.unit))}${u}/h` : "–"}</td>
+                            <td className="pr-3 tabular-nums">{deg(f.peakF) ?? "–"}</td>
+                            <td className="pr-3 tabular-nums">{f.toPeak !== null ? formatDuration(f.toPeak) : "–"}</td>
+                            <td className="tabular-nums">{f.minutes !== null ? formatDuration(f.minutes) : "–"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </div>
+            );
+          })}
+        </section>
       )}
 
       <section id="edit" className="card scroll-mt-24 space-y-3">
