@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PHOTO_BUCKET } from "@/lib/project-options";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -190,13 +191,30 @@ export async function reportProblems(formData: FormData): Promise<void> {
   const cid = id(formData, "collection_id");
   const lid = id(formData, "load_id");
   const pid = id(formData, "project_id");
-  const { supabase } = await requireMember(`/collections/${cid}/kiln/${lid}`);
+  const { supabase, userId } = await requireMember(`/collections/${cid}/kiln/${lid}`);
+  const back = `/collections/${cid}/kiln/${lid}`;
+  if (formData.get("uploading")) redirect(`${back}?problem_error=uploading#piece-${pid}`);
+  // Photos: the ones already there, less any taken off, plus new uploads.
+  const { data: item } = await supabase.from("kiln_load_items").select("problem_photos").eq("load_id", lid).eq("project_id", pid).maybeSingle();
+  const removed = formData.getAll("remove_photo").map(String);
+  let added: unknown = [];
+  try {
+    added = JSON.parse(String(formData.get("photos") || "[]"));
+  } catch {}
+  const mine = new RegExp(`^${userId}/[0-9a-f-]{36}\\.jpg$`, "i");
+  const photos = [
+    ...((item?.problem_photos ?? []) as string[]).filter((p) => !removed.includes(p)),
+    ...(Array.isArray(added) ? added.map(String).filter((p) => mine.test(p)) : []),
+  ].slice(0, 6);
   const { error } = await supabase.rpc("set_kiln_load_problems", {
     p_load: lid,
     p_project: pid,
     p_problems: formData.getAll("problem").map(String).slice(0, 10),
     p_note: String(formData.get("problem_note") ?? "").slice(0, 300),
+    p_photos: photos,
   });
+  const gone = removed.filter((p) => p.startsWith(`${userId}/`));
+  if (!error && gone.length) await supabase.storage.from(PHOTO_BUCKET).remove(gone);
   revalidatePath(`/collections/${cid}/kiln/${lid}`);
   revalidatePath(`/projects/${pid}`);
   redirect(`/collections/${cid}/kiln/${lid}?${error ? "problem_error=1" : "reported=1"}#piece-${pid}`);

@@ -80,7 +80,14 @@ export async function setLoadKiln(formData: FormData): Promise<void> {
   const lid = id(formData, "load_id");
   const kiln = String(formData.get("kiln_id") ?? "");
   const { supabase } = await requireMember(logPath(cid, lid));
-  await supabase.rpc("set_kiln_load_kiln", { p_load: lid, p_kiln: UUID.test(kiln) ? kiln : null });
+  const full = Number(formData.get("fullness"));
+  await Promise.all([
+    supabase.rpc("set_kiln_load_kiln", { p_load: lid, p_kiln: UUID.test(kiln) ? kiln : null }),
+    supabase.rpc("set_kiln_load_fullness", {
+      p_load: lid,
+      p_fullness: formData.get("fullness") && Number.isInteger(full) && full >= 0 && full <= 100 ? full : null,
+    }),
+  ]);
   revalidatePath(logPath(cid, lid));
   redirect(`${logPath(cid, lid)}?tab=log`);
 }
@@ -106,7 +113,10 @@ export async function addLogEntry(_prev: FormState, formData: FormData): Promise
   const at = when(formData);
   if (!at) return { error: "That time doesn't look right (it can't be in the future)." };
 
-  const row: Record<string, unknown> = { load_id: lid, kind, at, created_by: userId, note: text(formData, "note", 500) || null };
+  const row: Record<string, unknown> = {
+    load_id: lid, kind, at, created_by: userId, note: text(formData, "note", 500) || null,
+    time_unknown: kind === "shutoff" && formData.get("time_unknown") === "1",
+  };
   if (kind === "temperature" || (kind === "shutoff" && formData.get("temperature"))) {
     const t = Number(formData.get("temperature"));
     if (!Number.isFinite(t) || t < -50 || t > 3000 || String(formData.get("temperature")).trim() === "") {
@@ -134,11 +144,7 @@ export async function addLogEntry(_prev: FormState, formData: FormData): Promise
     if (load?.status === "loading") {
       const day = new Date(at).toLocaleDateString("en-CA", { timeZone: KILN_TZ });
       const { data: fired, error: fireError } = await supabase.rpc("fire_kiln_load", { p_load: lid, p_fired_on: day });
-      if (fireError) {
-        return { message: /pieces/.test(fireError.message)
-          ? "Logged. There are no pieces in this load yet: add them, then log the shut-off again to mark it fired."
-          : "Logged, but couldn't mark the load fired. Please try logging the shut-off again." };
-      }
+      if (fireError) return { message: "Logged, but couldn't mark the load fired. Please try logging the shut-off again." };
       revalidatePath("/");
       revalidatePath("/projects");
       redirect(`${logPath(cid, lid)}?fired=${fired}#in-load`);

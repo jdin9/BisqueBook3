@@ -8,8 +8,9 @@ import { formatDate } from "@/components/projects/timeline";
 import { addToKilnLoad, deleteKilnLoad, removeFromKilnLoad, reportProblems } from "@/app/studios/actions";
 import { KILN_PROBLEMS, problemList } from "@/lib/kiln-problems";
 import { ConfirmButton } from "@/components/confirm-button";
+import { PhotoField } from "@/components/projects/photo-field";
 import { SubmitButton } from "@/components/form-bits";
-import { CONE_RESULTS, EVENT_LABELS, firingLog, formatDuration, formatTime, studioKilns } from "@/lib/kilns";
+import { CONE_RESULTS, EVENT_LABELS, FULLNESS, firingLog, formatDay, formatDuration, formatTime, fullnessLabel, studioKilns } from "@/lib/kilns";
 import { deleteCone, deleteFiringPhoto, deleteLogEntry, setLoadKiln } from "@/app/studios/kiln-actions";
 import { ConeForm, FiringPhotoForm, LogEntryForm } from "@/components/studios/firing-log-forms";
 
@@ -101,7 +102,10 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
             ) : (
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-semibold text-emerald-800">Fired {formatDate(load.fired_on!)}</span>
             )}
-            <span className="ml-2 text-muted">{load.items.length} {load.items.length === 1 ? "piece" : "pieces"}</span>
+            <span className="ml-2 text-muted">
+              {load.items.length} {load.items.length === 1 ? "piece" : "pieces"} on the site
+              {load.fullness !== null && <> · {fullnessLabel(load.fullness).toLowerCase()}</>}
+            </span>
           </p>
         </div>
       </section>
@@ -117,7 +121,8 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
 
       {sp.fired && (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          🔥 Fired. The firing is now on {sp.fired === "1" ? "that piece's" : `all ${sp.fired} pieces'`} timelines, and each potter can add their photos and how it came out. Anything go wrong? Use &ldquo;Report a problem&rdquo; under a piece below.
+          🔥 Fired.{" "}
+          {sp.fired === "0" ? "None of its pieces are on the site, so no one's timeline changed." : <>The firing is now on {sp.fired === "1" ? "that piece's" : `all ${sp.fired} pieces'`} timelines, and each potter can add their photos and how it came out. Anything go wrong? Use &ldquo;Report a problem&rdquo; under a piece below.</>}
         </p>
       )}
       {sp.added && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Added to the load.</p>}
@@ -128,7 +133,7 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
       <section className="space-y-3">
         <h2 className="font-display text-xl font-bold">In this load <span className="text-base font-normal text-muted">{load.items.length}</span></h2>
         {sp.reported && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Saved. The potter sees it on their piece.</p>}
-        {sp.problem_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t save that. Please try again.</p>}
+        {sp.problem_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">{sp.problem_error === "uploading" ? "Wait for the photos to finish uploading, then save." : "Couldn't save that. Please try again."}</p>}
         {loading && load.items.length > 0 && (
           <p className="text-sm text-muted">
             When the kiln&apos;s done, log the shut-off on the <Link href={`${here}?tab=log`} className="font-semibold text-brand hover:underline">Firing log</Link>.
@@ -141,7 +146,7 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
           <p className="text-sm text-muted">Anything go wrong? Tap &ldquo;Report a problem&rdquo; under a piece: glaze ran, stuck to a shelf or cookie, and so on.</p>
         ))}
         {load.items.length === 0 ? (
-          <p className="card text-sm text-muted">Nothing in it yet. Pick pieces below as they go into the kiln.</p>
+          <p className="card text-sm text-muted">Nothing in it yet. Pick pieces below as they go into the kiln, or skip it: you can just log how full the kiln was on the Firing log.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4" id="in-load">
             {load.items.map((p) => (
@@ -156,18 +161,28 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
                     <SubmitButton className="text-xs text-muted hover:text-red-700" pendingText="…">Take out</SubmitButton>
                   </form>
                 )}
-                {!loading && (p.problems?.length || p.problem_note) ? (
+                {!loading && (p.problems?.length || p.problem_note || p.problem_photos?.length) ? (
                   <div className="mt-1 space-y-0.5" data-problems>
                     {problemList(p.problems ?? []).map((x) => (
                       <span key={x} className="mr-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">{x}</span>
                     ))}
                     {p.problem_note && <p className="text-xs text-muted">{p.problem_note}</p>}
+                    {!!p.problem_photos?.length && (
+                      <div className="flex flex-wrap gap-1 pt-0.5" data-problem-photos>
+                        {p.problem_photos.map((ph) => (
+                          <a key={ph.id} href={ph.url} target="_blank" rel="noopener noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
+                            <img src={ph.url} alt="Problem photo" loading="lazy" className="size-12 rounded-lg object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ) : null}
                 {!loading && (
-                  <details key={`${(p.problems ?? []).join()}|${p.problem_note ?? ""}`} className="mt-1 text-sm">
+                  <details key={`${(p.problems ?? []).join()}|${p.problem_note ?? ""}|${(p.problem_photos ?? []).map((x) => x.id).join()}`} className="mt-1 text-sm">
                     <summary className="cursor-pointer text-xs font-semibold text-brand">
-                      {p.problems?.length || p.problem_note ? "Change problems" : "Report a problem"}
+                      {p.problems?.length || p.problem_note || p.problem_photos?.length ? "Change problems" : "Report a problem"}
                     </summary>
                     <form action={reportProblems} className="mt-2 space-y-1.5 rounded-xl border border-line bg-surface p-3" aria-label={`Problems with ${p.title}`}>
                       <input type="hidden" name="collection_id" value={c.id} />
@@ -181,6 +196,7 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
                       ))}
                       <input name="problem_note" maxLength={300} defaultValue={p.problem_note ?? ""} aria-label="What happened"
                         placeholder="What happened (optional)" className="field-input px-2 py-1 text-xs" />
+                      <PhotoField userId={profile.id} existing={p.problem_photos ?? []} label="Photos (optional)" hint="Show what happened." />
                       <SubmitButton className="btn-secondary px-3 py-1 text-xs" pendingText="Saving…">Save</SubmitButton>
                     </form>
                   </details>
@@ -271,6 +287,13 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
                     {kilns.filter((k) => !k.retired || k.id === load.kiln_id).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
                   </select>
                 </div>
+                <div>
+                  <label htmlFor="fullness" className="field-label">How full</label>
+                  <select id="fullness" name="fullness" defaultValue={load.fullness ?? ""} className="field-input">
+                    <option value="">Not set</option>
+                    {FULLNESS.map((n) => <option key={n} value={n}>{fullnessLabel(n)}</option>)}
+                  </select>
+                </div>
                 <SubmitButton className="btn-secondary text-sm" pendingText="…">Save</SubmitButton>
               </form>
               <Link href={`/collections/${c.id}/kilns`} className="pb-2.5 text-sm text-muted hover:text-foreground">
@@ -279,8 +302,8 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4" data-log-summary>
               <div><dt className="text-muted">Started</dt><dd className="font-semibold">{log.started ? formatTime(log.started, true) : "Not yet"}</dd></div>
-              <div><dt className="text-muted">Shut off</dt><dd className="font-semibold">{log.shutoff ? formatTime(log.shutoff, true) : "Not yet"}</dd></div>
-              <div><dt className="text-muted">{log.shutoff ? "Firing time" : "So far"}</dt><dd className="font-semibold">{log.minutes !== null ? formatDuration(log.minutes) : "–"}</dd></div>
+              <div><dt className="text-muted">Shut off</dt><dd className="font-semibold">{log.shutoff ? (log.shutoffTimeUnknown ? `${formatDay(log.shutoff)}, time unknown` : formatTime(log.shutoff, true)) : "Not yet"}</dd></div>
+              <div><dt className="text-muted">{log.shutoff ? "Firing time" : "So far"}</dt><dd className="font-semibold">{log.minutes !== null && !(log.minutesAtLeast && log.minutes === 0) ? `${log.minutesAtLeast ? "At least " : ""}${formatDuration(log.minutes)}` : "–"}</dd></div>
               <div><dt className="text-muted">Highest reading</dt><dd className="font-semibold">{log.peak ? `${log.peak.temperature}°${log.peak.unit === "celsius" ? "C" : "F"}` : "–"}</dd></div>
             </dl>
             {problemSummary && (
@@ -307,7 +330,11 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
                 {log.events.map((e) => (
                   <li key={e.id} className="flex items-start gap-3 px-4 py-2.5" data-event={e.kind}>
                     <div className="w-24 shrink-0 text-sm">
-                      <span className="block font-semibold tabular-nums">{formatTime(e.at)}</span>
+                      {e.time_unknown ? (
+                        <span className="block font-semibold">{formatDay(e.at)}<span className="block text-xs font-normal text-muted">time unknown</span></span>
+                      ) : (
+                        <span className="block font-semibold tabular-nums">{formatTime(e.at)}</span>
+                      )}
                       {e.elapsed !== null && e.elapsed > 0 && <span className="block text-xs text-muted">+{formatDuration(e.elapsed)}</span>}
                     </div>
                     <div className="min-w-0 flex-1 text-sm">

@@ -64,6 +64,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           <strong>{k.studio}</strong> noted a problem from the {k.load} firing{k.fired_on ? ` (${formatDate(k.fired_on)})` : ""}:{" "}
           {problemList(k.problems).join(", ").toLowerCase() || "see note"}.
           {k.note && <span className="block">&ldquo;{k.note}&rdquo;</span>}
+          {k.photos.length > 0 && (
+            <span className="mt-1.5 flex flex-wrap gap-1.5" data-kiln-problem-photos>
+              {k.photos.map((ph) => (
+                <a key={ph.id} href={ph.url} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
+                  <img src={ph.url} alt="Photo of the problem" loading="lazy" className="size-16 rounded-lg object-cover" />
+                </a>
+              ))}
+            </span>
+          )}
         </div>
       ))}
       {studioFired.map((s) => (

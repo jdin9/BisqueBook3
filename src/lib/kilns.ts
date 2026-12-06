@@ -14,6 +14,13 @@ export const KILN_CONTROLS = {
 } as const;
 export type KilnControl = keyof typeof KILN_CONTROLS;
 
+/** How full a load was: 10% steps. */
+export const FULLNESS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
+export function fullnessLabel(n: number) {
+  const word = ({ 25: "a quarter", 50: "half", 75: "three quarters", 100: "full" } as Record<number, string>)[n];
+  return n === 100 ? "Full" : `${n}% full${word ? ` (${word})` : ""}`;
+}
+
 export const SWITCH_SETTINGS = ["Off", "Low", "Medium", "High"] as const;
 
 export const CONE_RESULTS = {
@@ -97,6 +104,8 @@ export type LogEvent = {
   switch_name: string | null;
   switch_setting: string | null;
   note: string | null;
+  /** Only the day is known (e.g. a kiln sitter that dropped overnight). */
+  time_unknown: boolean;
 };
 
 export type WitnessCone = { id: string; position: string | null; cone: string; result: ConeResult; note: string | null };
@@ -108,8 +117,12 @@ export type FiringLog = {
   photos: FiringPhoto[];
   started: string | null;
   shutoff: string | null;
+  /** The shut-off's day is known but not its time. */
+  shutoffTimeUnknown: boolean;
   /** Minutes from start to shut-off (or to the last entry while it's still firing). */
   minutes: number | null;
+  /** When the shut-off time isn't known: minutes is only up to the last timed entry. */
+  minutesAtLeast: boolean;
   peak: { temperature: number; unit: "fahrenheit" | "celsius" } | null;
 };
 
@@ -119,14 +132,16 @@ export async function firingLog(loadId: string): Promise<FiringLog> {
   const supabase = await createClient();
   const [{ data: ev }, { data: cones }, { data: photos }] = await Promise.all([
     supabase.from("kiln_load_events")
-      .select("id, kind, at, temperature, temperature_unit, switch_name, switch_setting, note")
+      .select("id, kind, at, temperature, temperature_unit, switch_name, switch_setting, note, time_unknown")
       .eq("load_id", loadId).order("at").order("created_at"),
     supabase.from("kiln_load_cones").select("id, position, cone, result, note").eq("load_id", loadId).order("created_at"),
     supabase.from("kiln_load_photos").select("id, url, caption").eq("load_id", loadId).order("created_at"),
   ]);
   const events = ((ev ?? []) as LogEvent[]).map((e) => ({ ...e, temperature: e.temperature === null ? null : Number(e.temperature) }));
   const started = events.find((e) => e.kind === "start")?.at ?? events[0]?.at ?? null;
-  const shutoff = [...events].reverse().find((e) => e.kind === "shutoff")?.at ?? null;
+  const shutoffEvent = [...events].reverse().find((e) => e.kind === "shutoff") ?? null;
+  const shutoff = shutoffEvent?.at ?? null;
+  const timed = events.filter((e) => !e.time_unknown);
   const t0 = started ? Date.parse(started) : null;
 
   // Degrees per hour since the previous reading, in the reading's own unit.
@@ -135,6 +150,7 @@ export async function firingLog(loadId: string): Promise<FiringLog> {
   const withRates = events.map((e) => {
     const at = Date.parse(e.at);
     let rate: number | null = null;
+    if (e.time_unknown) return { ...e, elapsed: null, rate: null };
     if (e.kind === "temperature" && e.temperature !== null) {
       const f = toF(e.temperature, e.temperature_unit);
       if (prev && at > prev.at) {
@@ -146,13 +162,16 @@ export async function firingLog(loadId: string): Promise<FiringLog> {
     }
     return { ...e, elapsed: t0 !== null ? Math.round((at - t0) / 60000) : null, rate };
   });
-  const end = shutoff ?? events.at(-1)?.at ?? null;
+  const endUnknown = !!shutoffEvent?.time_unknown;
+  const end = endUnknown ? (timed.at(-1)?.at ?? null) : (shutoff ?? events.at(-1)?.at ?? null);
   return {
     events: withRates,
     cones: (cones ?? []) as WitnessCone[],
     photos: (photos ?? []) as FiringPhoto[],
     started,
     shutoff,
+    shutoffTimeUnknown: endUnknown,
+    minutesAtLeast: endUnknown,
     minutes: started && end ? Math.max(0, Math.round((Date.parse(end) - Date.parse(started)) / 60000)) : null,
     peak,
   };
@@ -162,6 +181,10 @@ export function formatDuration(minutes: number) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h ? `${h} h ${m.toString().padStart(2, "0")} min` : `${m} min`;
+}
+
+export function formatDay(iso: string) {
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: KILN_TZ, weekday: "short", month: "short", day: "numeric" });
 }
 
 export function formatTime(iso: string, withDay = false) {

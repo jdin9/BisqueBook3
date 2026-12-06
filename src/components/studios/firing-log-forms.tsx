@@ -32,27 +32,49 @@ const SETTINGS = ["Off", "Low", "Medium", "High"];
 function withTime(action: (fd: FormData) => void) {
   return (fd: FormData) => {
     const local = String(fd.get("at_local") ?? "");
-    if (local) fd.set("at_iso", new Date(local).toISOString());
+    const day = String(fd.get("at_day") ?? "");
+    if (day) {
+      // Only the day is known: today means "by now"; an earlier day, by the end of it.
+      const today = localNow().slice(0, 10);
+      fd.set("at_iso", day >= today ? new Date().toISOString() : new Date(`${day}T23:59`).toISOString());
+      fd.set("time_unknown", "1");
+    } else if (local) fd.set("at_iso", new Date(local).toISOString());
     action(fd);
   };
 }
 
-function TimeField() {
-  const [earlier, setEarlier] = useState(false);
-  if (!earlier) {
+function localNow() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function TimeField({ dayOnly }: { dayOnly: boolean }) {
+  const [mode, setMode] = useState<"now" | "earlier" | "day">("now");
+  const local = localNow();
+  const link = "font-semibold text-brand hover:underline";
+  if (mode === "now") {
     return (
       <p className="text-sm text-muted">
         Time: now ·{" "}
-        <button type="button" onClick={() => setEarlier(true)} className="font-semibold text-brand hover:underline">Earlier…</button>
+        <button type="button" onClick={() => setMode("earlier")} className={link}>Earlier…</button>
+        {dayOnly && <> · <button type="button" onClick={() => setMode("day")} className={link}>Don&apos;t know the time</button></>}
       </p>
     );
   }
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  if (mode === "day" && dayOnly) {
+    return (
+      <div>
+        <label htmlFor="at_day" className="field-label">Day it shut off</label>
+        <input id="at_day" name="at_day" type="date" defaultValue={local.slice(0, 10)} max={local.slice(0, 10)} required className="field-input max-w-xs" />
+        <p className="mt-1 text-xs text-muted">Fine for a kiln sitter that dropped while nobody was there. The firing time shows as &ldquo;at least&rdquo;.</p>
+      </div>
+    );
+  }
   return (
     <div>
       <label htmlFor="at_local" className="field-label">When</label>
       <input id="at_local" name="at_local" type="datetime-local" defaultValue={local} max={local} required className="field-input max-w-xs" />
+      {dayOnly && <button type="button" onClick={() => setMode("day")} className={`${link} mt-1 block text-xs`}>Don&apos;t know the time</button>}
     </div>
   );
 }
@@ -135,7 +157,7 @@ export function LogEntryForm({ collectionId, loadId, switches, started }: {
           placeholder={kind === "vent" ? "e.g. Top peephole plug in, lid closed" : kind === "shutoff" ? "e.g. Kiln sitter dropped" : ""} />
       </div>
 
-      <TimeField />
+      <TimeField dayOnly={kind === "shutoff"} />
       <FormMessage error={state.error} message={state.message !== "Added." ? state.message : undefined} />
       <SubmitButton className="btn-primary" pendingText="Adding…">Add to log</SubmitButton>
     </form>

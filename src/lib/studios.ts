@@ -2,6 +2,14 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Person } from "@/lib/collections";
 import type { FiringPreset } from "@/lib/collections";
+import { PHOTO_BUCKET } from "@/lib/project-options";
+
+export type ProblemPhoto = { id: string; url: string };
+
+/** Problem photos are storage paths; the id is the path. */
+function problemPhotos(supabase: Awaited<ReturnType<typeof createClient>>, paths: string[] | null): ProblemPhoto[] {
+  return (paths ?? []).map((p) => ({ id: p, url: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(p).data.publicUrl }));
+}
 
 const PERSON = "id, username, display_name, avatar_url";
 
@@ -57,13 +65,15 @@ export type KilnLoad = Omit<FiringPreset, "collection_id"> & {
   collection_id: string;
   preset_id: string | null;
   kiln_id: string | null;
+  /** How full the kiln was, in percent (for pieces that aren't on the site). */
+  fullness: number | null;
   status: "loading" | "fired";
   fired_on: string | null;
   created_at: string;
   pieces: number;
 };
 
-const LOAD = "id, collection_id, preset_id, kiln_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at";
+const LOAD = "id, collection_id, preset_id, kiln_id, fullness, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at";
 
 /** A studio's kiln loads: those being loaded first, then fired ones, newest first. */
 export async function kilnLoads(collectionId: string): Promise<KilnLoad[]> {
@@ -93,6 +103,7 @@ export type LoadPiece = {
   /** Problems found when unloading (pieces in a fired load). */
   problems?: string[];
   problem_note?: string | null;
+  problem_photos?: ProblemPhoto[];
 };
 
 type RawStep = { kind: string; happened_on: string; created_at: string; firing: { firing_type: string } | null };
@@ -151,7 +162,7 @@ export async function getKilnLoad(id: string): Promise<(KilnLoad & { items: Load
   if (!load) return null;
   const { data: items } = await supabase
     .from("kiln_load_items")
-    .select("project_id, added_at, problems, problem_note")
+    .select("project_id, added_at, problems, problem_note, problem_photos")
     .eq("load_id", id)
     .order("added_at", { ascending: false });
   const ids = (items ?? []).map((i) => i.project_id);
@@ -164,7 +175,9 @@ export async function getKilnLoad(id: string): Promise<(KilnLoad & { items: Load
       .order("created_at", { referencedTable: "photos", ascending: false })
       .limit(1, { referencedTable: "photos" });
     const byId = new Map(toPieces((data ?? []) as unknown as RawPiece[]).map((p) => [p.id, p]));
-    const extra = new Map((items ?? []).map((i) => [i.project_id, { problems: i.problems as string[], problem_note: i.problem_note as string | null }]));
+    const extra = new Map((items ?? []).map((i) => [i.project_id, {
+      problems: i.problems as string[], problem_note: i.problem_note as string | null, problem_photos: problemPhotos(supabase, i.problem_photos as string[]),
+    }]));
     pieces = ids.flatMap((pid) => (byId.has(pid) ? [{ ...byId.get(pid)!, ...extra.get(pid) }] : []));
   }
   return { ...(load as Omit<KilnLoad, "pieces">), pieces: pieces.length, items: pieces };
@@ -237,15 +250,18 @@ export async function loadsForProject(projectId: string): Promise<{ id: string; 
 }
 
 /** Problems a studio reported for a potter's piece, for its project page. */
-export async function problemsForProject(projectId: string): Promise<{ load: string; studio: string; fired_on: string | null; problems: string[]; note: string | null }[]> {
+export async function problemsForProject(projectId: string): Promise<{ load: string; studio: string; fired_on: string | null; problems: string[]; note: string | null; photos: ProblemPhoto[] }[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("kiln_load_items")
-    .select("problems, problem_note, load:kiln_loads!inner(name, fired_on, status, collections(name))")
+    .select("problems, problem_note, problem_photos, load:kiln_loads!inner(name, fired_on, status, collections(name))")
     .eq("project_id", projectId)
     .eq("load.status", "fired");
-  type Row = { problems: string[]; problem_note: string | null; load: { name: string; fired_on: string | null; collections: { name: string } | null } };
+  type Row = { problems: string[]; problem_note: string | null; problem_photos: string[]; load: { name: string; fired_on: string | null; collections: { name: string } | null } };
   return ((data ?? []) as unknown as Row[])
-    .filter((r) => r.problems.length || r.problem_note)
-    .map((r) => ({ load: r.load.name, studio: r.load.collections?.name ?? "your studio", fired_on: r.load.fired_on, problems: r.problems, note: r.problem_note }));
+    .filter((r) => r.problems.length || r.problem_note || r.problem_photos.length)
+    .map((r) => ({
+      load: r.load.name, studio: r.load.collections?.name ?? "your studio", fired_on: r.load.fired_on,
+      problems: r.problems, note: r.problem_note, photos: problemPhotos(supabase, r.problem_photos),
+    }));
 }

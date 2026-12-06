@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, firingPresets, getCollection, presetSummary } from "@/lib/collections";
 import { kilnLoads } from "@/lib/studios";
-import { studioKilns } from "@/lib/kilns";
+import { fullnessLabel, studioKilns } from "@/lib/kilns";
 import { formatDate } from "@/components/projects/timeline";
 import { createKilnLoad } from "@/app/studios/actions";
 import { SubmitButton } from "@/components/form-bits";
@@ -12,6 +12,12 @@ import { SubmitButton } from "@/components/form-bits";
 export const metadata: Metadata = { title: "Kiln loads" };
 
 /** A studio's kiln loads, and starting a new one. Owner and managers only. */
+function loadSize(l: { pieces: number; fullness: number | null }) {
+  const pieces = `${l.pieces} ${l.pieces === 1 ? "piece" : "pieces"}`;
+  if (l.fullness === null) return pieces;
+  return l.pieces ? `${pieces} · ${l.fullness}% full` : fullnessLabel(l.fullness);
+}
+
 export default async function KilnLoads({ params, searchParams }: PageProps<"/collections/[id]/kiln">) {
   const { id } = await params;
   const sp = await searchParams;
@@ -102,7 +108,7 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
                     <span className="block font-semibold">{l.name}</span>
                     <span className="block truncate text-sm text-muted">{presetSummary(l)}</span>
                   </span>
-                  <span className="shrink-0 text-sm font-medium">{l.pieces} {l.pieces === 1 ? "piece" : "pieces"} →</span>
+                  <span className="shrink-0 text-sm font-medium">{loadSize(l)} →</span>
                 </Link>
               </li>
             ))}
@@ -121,7 +127,7 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
                     <span className="block font-semibold">{l.name}</span>
                     <span className="block truncate text-sm text-muted">Fired {formatDate(l.fired_on!)} · {presetSummary(l)}</span>
                   </span>
-                  <span className="shrink-0 text-sm text-muted">{l.pieces} {l.pieces === 1 ? "piece" : "pieces"}</span>
+                  <span className="shrink-0 text-sm text-muted">{loadSize(l)}</span>
                 </Link>
               </li>
             ))}
