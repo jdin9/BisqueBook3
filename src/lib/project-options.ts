@@ -11,6 +11,12 @@ export const FIRING_TYPES = [
 ] as const;
 export const ATMOSPHERES = ["oxidation", "reduction", "raku", "soda", "wood"] as const;
 export const KILN_TYPES = ["electric", "gas", "wood", "other"] as const;
+/** Colours a potter can tick for how a piece came out (glaze); clay has no "clear". */
+export { COLOURS as RESULT_COLOURS, FINISHES as RESULT_FINISHES } from "@/lib/catalog";
+export const CLAY_COLOURS = [
+  "white", "cream", "grey", "black", "brown", "tan", "red", "orange", "yellow",
+  "green", "teal", "blue", "purple", "pink", "speckled",
+] as const;
 export const OUTCOMES = [
   "looks great", "ran", "crawled", "pinholed", "crazed", "blistered", "too thin", "too thick",
 ] as const;

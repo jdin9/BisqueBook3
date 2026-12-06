@@ -76,6 +76,7 @@ export function CatalogPicker({
   label: fieldLabel,
   allowAdd = true,
   onPick,
+  selected,
 }: {
   type: "glazes" | "clays";
   name: string;
@@ -87,6 +88,8 @@ export function CatalogPicker({
   allowAdd?: boolean;
   /** Instead of choosing one item, hand each picked item to this (e.g. to add a filter). */
   onPick?: (item: PickerItem) => void;
+  /** With onPick: ids already picked, shown ticked (picking one again hands it back to untick). */
+  selected?: string[];
 }) {
   const [chosen, setChosen] = useState<PickerItem | null>(initial);
   const [adding, setAdding] = useState<false | "product" | "recipe">(false);
@@ -165,7 +168,7 @@ export function CatalogPicker({
           </p>
         )}
         {results.map((r) => (
-          <button key={r.id} type="button" onClick={() => (onPick ? (onPick(r), setQ("")) : setChosen(r))}
+          <button key={r.id} type="button" aria-pressed={selected ? selected.includes(r.id) : undefined} onClick={() => (onPick ? (onPick(r), setQ("")) : setChosen(r))}
             className="flex w-full items-center justify-between gap-3 border-b border-line px-3 py-2 text-left last:border-b-0 hover:bg-brand-soft">
             <span className="min-w-0">
               <span className="block truncate">
@@ -174,7 +177,9 @@ export function CatalogPicker({
               </span>
               <span className="block truncate text-xs text-muted">{[r.brand, r.line].filter(Boolean).join(" · ")}</span>
             </span>
-            {pickIds.has(r.id) && <span className="shrink-0 text-xs text-brand">On your shelf</span>}
+            {selected?.includes(r.id)
+              ? <span className="shrink-0 text-xs font-semibold text-brand">✓ Added</span>
+              : pickIds.has(r.id) && <span className="shrink-0 text-xs text-brand">On your shelf</span>}
           </button>
         ))}
         {query.length >= 2 && !loading && results.length === 0 && (

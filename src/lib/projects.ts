@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Person } from "@/lib/collections";
 import type { StepKind } from "@/lib/project-options";
+import type { Filters } from "@/lib/catalogue-filters";
 import { shortLabel } from "@/lib/catalog";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -49,6 +50,9 @@ export type Step = {
   firing: Firing | null;
   kiln_position: string | null;
   outcome_tags: string[];
+  result_colours: string[];
+  result_finishes: string[];
+  clay_colours: string[];
   photos: Photo[];
 };
 
@@ -98,7 +102,7 @@ export async function getProject(id: string): Promise<Project | null> {
       owner:profiles!projects_owner_id_fkey(${PERSON}),
       clay:clay_bodies(${REF}),
       steps:project_steps(id, kind, happened_on, notes, created_at, method, amount, amount_unit, where_applied,
-        techniques, kiln_position, outcome_tags,
+        techniques, kiln_position, outcome_tags, result_colours, result_finishes, clay_colours,
         glaze:glazes(${REF}),
         firing:firings(id, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes),
         photos:step_photos(id, url, path, position))`)
@@ -284,21 +288,11 @@ export function glazeList(refs: Pick<CatalogRef, "id" | "brand" | "code" | "name
 
 export type ResultCard = {
   stepId: string;
-  photo: string;
+  photo: string | null;
   glazes: CatalogRef[];
   reglaze: boolean;
   project: { id: string; title: string; status: "in_progress" | "complete" };
   owner: Person;
-};
-
-export type CatalogueFilters = {
-  glazes?: string[];
-  mine?: boolean;
-  cone?: string | null;
-  atmosphere?: string | null;
-  clay?: string | null;
-  limit?: number;
-  offset?: number;
 };
 
 type ResultRow = {
@@ -309,7 +303,7 @@ type ResultRow = {
   project_status: "in_progress" | "complete";
   glaze_firing_number: number;
   glaze_ids: string[];
-  photo_url: string;
+  photo_url: string | null;
 };
 
 /**
@@ -317,25 +311,35 @@ type ResultRow = {
  * catalogue. A reglazed piece shows once per firing, each with the glazes on
  * it at the time.
  */
-export async function catalogueResults(f: CatalogueFilters = {}): Promise<ResultCard[]> {
+export async function catalogueResults(
+  filters: Filters = {},
+  { limit = 24, offset = 0 }: { limit?: number; offset?: number } = {},
+): Promise<ResultCard[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
-  const { data } = await supabase.rpc("catalogue", {
-    p_glazes: (f.glazes ?? []).filter((id) => UUID.test(id)),
-    p_mine: !!f.mine,
-    p_cone: f.cone || null,
-    p_atmosphere: f.atmosphere || null,
-    p_clay: f.clay && UUID.test(f.clay) ? f.clay : null,
-    p_limit: f.limit ?? 24,
-    p_offset: f.offset ?? 0,
-  });
-  const rows = (data ?? []) as ResultRow[];
-  if (!rows.length) return [];
+  const { data } = await supabase.rpc("catalogue", { p: filters, p_limit: limit, p_offset: offset });
+  return hydrateResults(supabase, (data ?? []) as ResultRow[]);
+}
 
+/** Results by step id, in the order given (saved folders). Private or deleted ones drop out. */
+export async function resultsByStep(stepIds: string[]): Promise<ResultCard[]> {
+  const ids = stepIds.filter((id) => UUID.test(id));
+  if (!ids.length || !isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("firing_results")
+    .select("step_id, project_id, owner_id, title, project_status, glaze_firing_number, glaze_ids, photo_url")
+    .in("step_id", ids);
+  const byId = new Map(((data ?? []) as ResultRow[]).map((r) => [r.step_id, r]));
+  return hydrateResults(supabase, ids.flatMap((id) => byId.get(id) ?? []));
+}
+
+async function hydrateResults(supabase: Awaited<ReturnType<typeof createClient>>, rows: ResultRow[]): Promise<ResultCard[]> {
+  if (!rows.length) return [];
   const glazeIds = [...new Set(rows.flatMap((r) => r.glaze_ids))];
   const ownerIds = [...new Set(rows.map((r) => r.owner_id))];
   const [{ data: glazes }, { data: owners }] = await Promise.all([
-    supabase.from("glazes").select(REF).in("id", glazeIds),
+    glazeIds.length ? supabase.from("glazes").select(REF).in("id", glazeIds) : Promise.resolve({ data: [] }),
     supabase.from("profiles").select(PERSON).in("id", ownerIds),
   ]);
   const glazeById = new Map(((glazes ?? []) as unknown as RawRef[]).map((g) => [g.id, toRef(g)!]));
@@ -357,7 +361,7 @@ export async function catalogueResults(f: CatalogueFilters = {}): Promise<Result
 
 /** The newest results, for the home page. */
 export function recentResults(limit = 8) {
-  return catalogueResults({ limit });
+  return catalogueResults({}, { limit });
 }
 
 /** Catalog items by id, for labelling filters. */

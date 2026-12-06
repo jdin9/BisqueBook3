@@ -106,6 +106,16 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
                     step.kiln_position,
                   ].filter(Boolean).join(" · ")}
                 </p>
+                {(step.result_colours.length > 0 || step.result_finishes.length > 0 || step.clay_colours.length > 0) && (
+                  <p className="mt-1 text-sm">
+                    <span className="text-muted">Came out: </span>
+                    {[
+                      step.result_colours.join(", "),
+                      step.result_finishes.join(", "),
+                      step.clay_colours.length ? `${step.clay_colours.join(", ")} clay` : "",
+                    ].filter(Boolean).join(" · ")}
+                  </p>
+                )}
                 {step.outcome_tags.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {step.outcome_tags.map((t) => (

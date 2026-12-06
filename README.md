@@ -52,10 +52,12 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 
 **Milestone 4: Catalogue and matching** (in progress)
 
-- /catalogue: every glaze firing with a photo, newest first. Filter by glazes (up to 6; a combination shows pieces that used all of them, in any order, with or without others), cone and atmosphere; signed-in members can tick "Only glazes I have" (glazes on the non-retired shelves of the collections they've joined). The `catalogue()` database function does the matching
+- /catalogue: every glaze firing with a photo, newest first, with a shop-style filter bar ("+ Add filter"): glaze (several at once, "all of these on one piece" or "any of these"), glaze colour, finish, brand, glaze or underglaze, custom recipes, clay body, clay colour, clay type, cone, atmosphere, kiln, collection (members: chosen shelves or all they've joined), outcome, hide outcome, application, technique and potter. Filters live in the address (shareable); the `catalogue(p jsonb)` database function does the matching. Each collection links to the pieces made with its glazes
+- Colour and finish come only from potters: when logging a glaze firing they tick the glaze colours, finish and fired clay colour it actually came out, never the colour on the jar
+- Favourites: the ♡ on any result saves it to "Try later", and members make their own folders (up to 50) under Saved (/saved). Folders are private
 - Visitors see the photos everywhere, but a project's details (clay, layers, firings, notes) and recipe ingredients need an account. This is a sign-up nudge in the pages, not a privacy setting: public projects stay readable through the API
 
-Next: save results, "Try this combo", and glaze pages showing every result that used the glaze.
+Next: glaze pages showing every result that used the glaze.
 
 ### Making someone an admin
 

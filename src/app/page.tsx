@@ -4,6 +4,7 @@ import { getCommunitySnapshot } from "@/lib/community";
 import { Avatar } from "@/components/avatar";
 import { ResultCard } from "@/components/projects/result-card";
 import { recentResults } from "@/lib/projects";
+import { saveInfo } from "@/lib/saved";
 
 export default async function Home() {
   const [profile, { memberCount, recentMembers }, fresh] = await Promise.all([
@@ -11,6 +12,7 @@ export default async function Home() {
     getCommunitySnapshot(),
     recentResults(12),
   ]);
+  const save = await saveInfo(profile?.id, fresh.map((r) => r.stepId));
 
   return (
     <div className="space-y-12">
@@ -61,7 +63,7 @@ export default async function Home() {
 
         {fresh.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {fresh.map((r) => <ResultCard key={r.stepId} r={r} />)}
+            {fresh.map((r) => <ResultCard key={r.stepId} r={r} save={save} />)}
           </div>
         ) : (
           <div className="relative mt-4">

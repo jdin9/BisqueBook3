@@ -42,6 +42,9 @@ export async function SiteHeader() {
               <Link href="/projects" className="text-white/80 hover:text-white">
                 Projects
               </Link>
+              <Link href="/saved" className="hidden text-white/80 hover:text-white sm:inline">
+                Saved
+              </Link>
               {admin && (
                 <Link href={pending ? "/admin/review" : "/admin"} className="font-semibold text-gold hover:text-white"
                   aria-label={pending ? `Admin, ${pending} to review` : "Admin"}>

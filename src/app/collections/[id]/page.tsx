@@ -169,6 +169,11 @@ export default async function CollectionPage({ params, searchParams }: PageProps
                 </Link>
               )}
             </div>
+            {type === "glazes" && active(items) > 0 && (
+              <Link href={`/catalogue?collections=${c.id}`} className="inline-block text-sm font-semibold text-brand hover:underline">
+                See pieces made with these glazes →
+              </Link>
+            )}
             {items.length === 0 ? (
               <div className="card text-muted">
                 {canEdit ? `No ${title.toLowerCase()} yet. Add some from the catalog.` : `No ${title.toLowerCase()} yet.`}

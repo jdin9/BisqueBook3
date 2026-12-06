@@ -11,7 +11,8 @@ import { CatalogPicker, type PickerItem } from "@/components/projects/catalog-pi
 import { PhotoField } from "@/components/projects/photo-field";
 import { CONES } from "@/lib/catalog";
 import {
-  AMOUNT_UNITS, ATMOSPHERES, FIRING_TYPES, KILN_TYPES, METHODS, OUTCOMES, TECHNIQUES, WHERE_APPLIED, coneLabel,
+  AMOUNT_UNITS, ATMOSPHERES, CLAY_COLOURS, FIRING_TYPES, KILN_TYPES, METHODS, OUTCOMES, RESULT_COLOURS, RESULT_FINISHES,
+  TECHNIQUES, WHERE_APPLIED, coneLabel,
 } from "@/lib/project-options";
 
 const initial: FormState = {};
@@ -125,6 +126,9 @@ export type StepDefaults = {
   schedule_notes?: string | null;
   kiln_position?: string | null;
   outcome_tags?: string[];
+  result_colours?: string[];
+  result_finishes?: string[];
+  clay_colours?: string[];
   photos?: { id: string; url: string }[];
 };
 
@@ -210,6 +214,19 @@ export function StepForm({
               <fieldset>
                 <legend className="field-label">Outcome</legend>
                 <Chips name="outcome_tags" options={OUTCOMES} selected={v.many("outcome_tags", saved.outcome_tags)} />
+              </fieldset>
+              <fieldset>
+                <legend className="field-label">Glaze colours</legend>
+                <Chips name="result_colours" options={RESULT_COLOURS} selected={v.many("result_colours", saved.result_colours)} />
+                <p className="field-hint">The colours it actually came out, not the colour on the jar. The catalogue&apos;s colour filter uses these.</p>
+              </fieldset>
+              <fieldset>
+                <legend className="field-label">Finish</legend>
+                <Chips name="result_finishes" options={RESULT_FINISHES} selected={v.many("result_finishes", saved.result_finishes)} />
+              </fieldset>
+              <fieldset>
+                <legend className="field-label">Clay colour <span className="font-normal text-muted">(where it shows)</span></legend>
+                <Chips name="clay_colours" options={CLAY_COLOURS} selected={v.many("clay_colours", saved.clay_colours)} />
               </fieldset>
             </div>
           )}
