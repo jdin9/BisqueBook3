@@ -2,7 +2,6 @@
 export const KILN_PROBLEMS = {
   ran: "Glaze ran",
   spat: "Glaze spat or sprayed",
-  splattered: "Got glaze from another piece",
   stuck_shelf: "Stuck to the kiln shelf",
   stuck_cookie: "Stuck to its cookie",
   cracked: "Cracked",
