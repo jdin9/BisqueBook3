@@ -60,9 +60,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </Link>
           </p>
           {profile.bio && <p className="max-w-prose whitespace-pre-line pt-2">{profile.bio}</p>}
-          <p className="pt-1 text-xs text-muted">Joined {joined}</p>
+          <p className="pt-1 text-xs text-muted">{profile.deleted_at ? "This account was deleted. Its posts were kept." : `Joined ${joined}`}</p>
         </div>
-        {isMe ? (
+        {profile.deleted_at ? null : isMe ? (
           <Link href="/settings" className="btn-secondary text-sm">Edit profile</Link>
         ) : (
           <FollowButton userId={profile.id} name={name} following={myFollows.includes(profile.id)} signedIn={!!viewer} />
@@ -130,7 +130,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         )
       )}
 
-      {!isMe && <ReportButton kind="profile" id={profile.id} back={`/u/${profile.username}`} signedIn={!!viewer} error={sp.report} />}
+      {!isMe && !profile.deleted_at && <ReportButton kind="profile" id={profile.id} back={`/u/${profile.username}`} signedIn={!!viewer} error={sp.report} />}
     </div>
   );
 }

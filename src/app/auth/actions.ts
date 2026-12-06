@@ -12,6 +12,19 @@ import {
   safeNextPath,
 } from "@/lib/validation";
 import { birthdayError } from "@/lib/age";
+import { TERMS_VERSION } from "@/lib/legal";
+
+/** The three consent boxes, as form fields to echo back and as yes/no. */
+function consents(formData: FormData) {
+  const terms = formData.get("terms") === "1";
+  const photos = formData.get("photos_for_ads") === "1";
+  const marketing = formData.get("marketing_email") === "1";
+  return {
+    terms, photos, marketing,
+    fields: { terms: terms ? "1" : "", photos_for_ads: photos ? "1" : "", marketing_email: marketing ? "1" : "" },
+  };
+}
+const AGREE = "Please agree to the Terms of Service and Privacy Policy to join.";
 
 export type FormState = {
   error?: string;
@@ -60,9 +73,11 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const displayName = text(formData, "display_name");
   const inviteCode = text(formData, "invite_code");
   const birthDate = text(formData, "birth_date");
-  const fields = { email, username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate };
+  const c = consents(formData);
+  const fields = { email, username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate, ...c.fields };
 
   if (!email) return { error: "Enter your email.", fields };
+  if (!c.terms) return { error: AGREE, fields };
   const tooYoung = birthdayError(birthDate);
   if (tooYoung) return { error: tooYoung, fields };
   if (password.length < 8) return { error: "Use a password of at least 8 characters.", fields };
@@ -85,7 +100,10 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     email,
     password,
     options: {
-      data: { username, display_name: displayName || null, birth_date: birthDate },
+      data: {
+        username, display_name: displayName || null, birth_date: birthDate,
+        terms_version: TERMS_VERSION, photos_for_ads: c.photos, marketing_email: c.marketing,
+      },
       emailRedirectTo: `${origin}/auth/callback?next=/`,
     },
   });
@@ -177,6 +195,38 @@ async function requireUserId() {
 const UNDER_REVIEW =
   "Your profile was reported and is being reviewed, so your photo, display name and bio can't be changed until an admin has looked at it.";
 
+/** Agree to the current Terms and Privacy Policy (the banner for existing members). */
+export async function acceptTerms(): Promise<void> {
+  const { supabase, userId } = await requireUserId();
+  const now = new Date().toISOString();
+  const { data } = await supabase.from("member_consents").select("user_id").eq("user_id", userId).maybeSingle();
+  if (data) await supabase.from("member_consents").update({ terms_version: TERMS_VERSION, terms_accepted_at: now, updated_at: now }).eq("user_id", userId);
+  else await supabase.from("member_consents").insert({ user_id: userId, terms_version: TERMS_VERSION, terms_accepted_at: now });
+  revalidatePath("/", "layout");
+}
+
+/** Photos in ads and marketing email: yes or no, any time. */
+export async function savePermissions(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireUserId();
+  const photos = formData.get("photos_for_ads") === "1";
+  const marketing = formData.get("marketing_email") === "1";
+  const now = new Date().toISOString();
+  const [{ data: profile }, { data: consent }] = await Promise.all([
+    supabase.from("profiles").select("photos_for_ads").eq("id", userId).single(),
+    supabase.from("member_consents").select("marketing_email").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (profile && profile.photos_for_ads !== photos) {
+    await supabase.from("profiles").update({ photos_for_ads: photos, photos_for_ads_at: now }).eq("id", userId);
+  }
+  if (!consent) {
+    await supabase.from("member_consents").insert({ user_id: userId, marketing_email: marketing, marketing_email_at: now });
+  } else if (consent.marketing_email !== marketing) {
+    await supabase.from("member_consents").update({ marketing_email: marketing, marketing_email_at: now, updated_at: now }).eq("user_id", userId);
+  }
+  revalidatePath("/settings");
+  return { message: "Saved." };
+}
+
 /** Birthday (once, if it wasn't given at sign-up) and whether to show 18+ projects. */
 export async function saveAgeSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!isSupabaseConfigured) return NOT_CONFIGURED;
@@ -206,8 +256,10 @@ export async function completeWelcome(_prev: FormState, formData: FormData): Pro
   const inviteCode = text(formData, "invite_code");
   const birthDate = text(formData, "birth_date");
   const askAge = formData.get("ask_age") === "1";
-  const fields = { username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate };
+  const c = consents(formData);
+  const fields = { username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate, ...c.fields };
   if (!isValidUsername(username)) return { error: `Username: ${USERNAME_HINT}`, fields };
+  if (!c.terms) return { error: AGREE, fields };
   const tooYoung = askAge ? birthdayError(birthDate) : null;
   if (tooYoung) return { error: tooYoung, fields };
 
@@ -219,9 +271,14 @@ export async function completeWelcome(_prev: FormState, formData: FormData): Pro
     const { error: ageError } = await supabase.from("member_ages").insert({ user_id: userId, birth_date: birthDate });
     if (ageError && ageError.code !== "23505") return { error: "Couldn't save your birthday. Please try again.", fields };
   }
+  const now = new Date().toISOString();
+  await supabase.from("member_consents").upsert({
+    user_id: userId, terms_version: TERMS_VERSION, terms_accepted_at: now,
+    marketing_email: c.marketing, marketing_email_at: c.marketing ? now : null, updated_at: now,
+  });
   const { error } = await supabase
     .from("profiles")
-    .update({ username, display_name: displayName || null, onboarded: true })
+    .update({ username, display_name: displayName || null, onboarded: true, photos_for_ads: c.photos, photos_for_ads_at: c.photos ? now : null })
     .eq("id", userId);
 
   if (error) {

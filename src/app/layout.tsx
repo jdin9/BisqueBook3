@@ -4,6 +4,7 @@ import { siteIsPrivate } from "@/lib/site";
 import { Assistant, Merriweather_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { TourMount } from "@/components/tour-mount";
+import { TermsBanner } from "@/components/legal/terms-banner";
 import { ConfigNotice } from "@/components/config-notice";
 import "./globals.css";
 
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans text-[17px]">
         <ConfigNotice />
         <SiteHeader />
+        <TermsBanner />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:px-6">{children}</main>
         <TourMount />
         <footer className="space-y-1 print:hidden border-t border-line px-4 py-6 text-center text-sm text-muted">
@@ -64,7 +66,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </p>
           <p className="text-xs">
             We never certify any glaze combination as food safe. ·{" "}
-            <Link href="/guidelines" className="underline hover:text-foreground">Community guidelines</Link>
+            <Link href="/guidelines" className="underline hover:text-foreground">Community guidelines</Link> ·{" "}
+            <Link href="/terms" className="underline hover:text-foreground">Terms</Link> ·{" "}
+            <Link href="/privacy" className="underline hover:text-foreground">Privacy</Link>
           </p>
         </footer>
       </body>

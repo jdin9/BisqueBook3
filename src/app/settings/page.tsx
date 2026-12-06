@@ -5,7 +5,7 @@ import { getCurrentProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
 import { AvatarUpload } from "@/components/avatar-upload";
-import { AgeForm, ProfileForm } from "@/components/settings-forms";
+import { AgeForm, PermissionsForm, ProfileForm } from "@/components/settings-forms";
 import { ageSettings } from "@/lib/age-server";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 
@@ -19,9 +19,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const email = typeof claims?.claims?.email === "string" ? claims.claims.email : null;
-  const [age, { data: held }] = await Promise.all([
+  const [age, { data: held }, { data: consent }] = await Promise.all([
     ageSettings(profile.id),
     supabase.from("profile_holds").select("held_at").eq("user_id", profile.id).maybeSingle(),
+    supabase.from("member_consents").select("marketing_email").eq("user_id", profile.id).maybeSingle(),
   ]);
 
   return (
@@ -53,6 +54,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <AgeForm age={age} />
       </section>
 
+      <section className="card space-y-4" id="permissions">
+        <h2 className="text-lg font-semibold">Photos and email</h2>
+        <PermissionsForm photos={profile.photos_for_ads} marketing={consent?.marketing_email ?? false} />
+      </section>
+
       <section className="card space-y-4">
         <h2 className="text-lg font-semibold">Account</h2>
         {email && (
@@ -66,6 +72,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             <SubmitButton className="btn-secondary" pendingText="Signing out…">Sign out</SubmitButton>
           </form>
         </div>
+        <p className="border-t border-line pt-4 text-sm text-muted">
+          <Link href="/terms" className="underline">Terms</Link> · <Link href="/privacy" className="underline">Privacy</Link> ·{" "}
+          <Link href="/settings/delete" className="text-red-700 underline" data-delete-account>Delete your account</Link>
+        </p>
       </section>
     </div>
   );

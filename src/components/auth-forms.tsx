@@ -26,6 +26,37 @@ function BirthdayField({ defaultValue }: { defaultValue?: string }) {
   );
 }
 
+/** Agreeing to the terms (required), and two optional yeses: photos in ads, marketing email. */
+function ConsentFields({ fields }: { fields?: Record<string, string> }) {
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-line p-4 text-sm" data-consents>
+      <label className="flex items-start gap-2.5">
+        <input type="checkbox" name="terms" value="1" required defaultChecked={fields?.terms === "1"} className="mt-0.5 size-4 shrink-0" />
+        <span>
+          I agree to the <Link href="/terms" target="_blank" className="text-brand underline">Terms of Service</Link> and{" "}
+          <Link href="/privacy" target="_blank" className="text-brand underline">Privacy Policy</Link>, and I&apos;ll follow the{" "}
+          <Link href="/guidelines" target="_blank" className="text-brand underline">community guidelines</Link>. If I&apos;m under 18, a
+          parent or guardian said it&apos;s OK.
+        </span>
+      </label>
+      <label className="flex items-start gap-2.5">
+        <input type="checkbox" name="photos_for_ads" value="1" defaultChecked={fields?.photos_for_ads === "1"} className="mt-0.5 size-4 shrink-0" />
+        <span>
+          <span className="font-medium">Let 4 Pottery use my photos as examples in ads for the Mudroom</span>{" "}
+          <span className="text-muted">(optional, change it any time in Settings)</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2.5">
+        <input type="checkbox" name="marketing_email" value="1" defaultChecked={fields?.marketing_email === "1"} className="mt-0.5 size-4 shrink-0" />
+        <span>
+          <span className="font-medium">Email me news and offers from 4 Pottery</span>{" "}
+          <span className="text-muted">(optional, unsubscribe any time)</span>
+        </span>
+      </label>
+    </fieldset>
+  );
+}
+
 function InviteField({ defaultValue }: { defaultValue?: string }) {
   return (
     <div>
@@ -73,11 +104,9 @@ export function SignUpForm({ inviteRequired = false }: { inviteRequired?: boolea
           defaultValue={state.fields?.display_name} className="field-input" />
       </div>
       <BirthdayField defaultValue={state.fields?.birth_date} />
+      <ConsentFields fields={state.fields} />
       <FormMessage error={state.error} />
       <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
-      <p className="text-center text-xs text-muted">
-        By joining you agree to the <Link href="/guidelines" className="underline">community guidelines</Link>.
-      </p>
     </form>
   );
 }
@@ -180,11 +209,9 @@ export function WelcomeForm({
           <BirthdayField defaultValue={state.fields?.birth_date} />
         </>
       )}
+      <ConsentFields fields={state.fields} />
       <FormMessage error={state.error} />
       <SubmitButton>Continue</SubmitButton>
-      <p className="text-center text-xs text-muted">
-        By joining you agree to the <Link href="/guidelines" className="underline">community guidelines</Link>.
-      </p>
     </form>
   );
 }

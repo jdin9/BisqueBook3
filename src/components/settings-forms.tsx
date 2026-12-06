@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveAgeSettings, updateProfile, type FormState } from "@/app/auth/actions";
+import { saveAgeSettings, savePermissions, updateProfile, type FormState } from "@/app/auth/actions";
 import type { AgeSettings } from "@/lib/age-server";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import type { Profile } from "@/lib/profile";
@@ -68,6 +68,31 @@ export function AgeForm({ age }: { age: AgeSettings }) {
       )}
       <FormMessage error={state.error} message={state.message} />
       {(age.adult || !birthday) && <SubmitButton className="btn-primary">Save</SubmitButton>}
+    </form>
+  );
+}
+
+/** Photos in ads and marketing email. */
+export function PermissionsForm({ photos, marketing }: { photos: boolean; marketing: boolean }) {
+  const [state, action] = useActionState(savePermissions, initial);
+  return (
+    <form action={action} className="space-y-4" data-permissions-form>
+      <label className="flex items-start gap-3">
+        <input type="checkbox" name="photos_for_ads" value="1" defaultChecked={photos} className="mt-1 size-4" />
+        <span>
+          <span className="font-medium">Let 4 Pottery use my photos as examples in ads for the Mudroom</span>
+          <span className="block text-sm text-muted">Your project photos, with your username, only as examples of what people make here. Never sold or edited beyond cropping.</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3">
+        <input type="checkbox" name="marketing_email" value="1" defaultChecked={marketing} className="mt-1 size-4" />
+        <span>
+          <span className="font-medium">Email me news and offers from 4 Pottery</span>
+          <span className="block text-sm text-muted">Account emails (like password resets) are sent either way.</span>
+        </span>
+      </label>
+      <FormMessage error={state.error} message={state.message} />
+      <SubmitButton className="btn-primary">Save</SubmitButton>
     </form>
   );
 }

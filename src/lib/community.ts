@@ -17,11 +17,12 @@ export async function getCommunitySnapshot(): Promise<{
 
   const supabase = await createClient();
   const [countResult, recentResult] = await Promise.all([
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase
       .from("profiles")
       .select("username, display_name, avatar_url")
       .eq("onboarded", true)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(8),
   ]);

@@ -18,11 +18,15 @@ export type Profile = {
   default_atmosphere: Atmosphere | null;
   default_kiln_type: KilnType | null;
   onboarded: boolean;
+  /** Lets 4 Pottery use their photos as examples in ads for the Mudroom. */
+  photos_for_ads: boolean;
+  /** Set when the account was deleted but its posts kept ("Former member"). */
+  deleted_at: string | null;
   created_at: string;
 };
 
 const PROFILE_COLUMNS =
-  "id, username, display_name, bio, avatar_url, temperature_unit, default_cone, default_atmosphere, default_kiln_type, onboarded, created_at";
+  "id, username, display_name, bio, avatar_url, temperature_unit, default_cone, default_atmosphere, default_kiln_type, onboarded, photos_for_ads, deleted_at, created_at";
 
 /**
  * The signed-in user's profile, or null when signed out.
