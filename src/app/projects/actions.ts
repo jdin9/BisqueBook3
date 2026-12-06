@@ -159,11 +159,11 @@ export async function completeProject(_prev: FormState, formData: FormData): Pro
   const id = uuid(formData, "project_id");
   if (!id) return { error: "Unknown project." };
   const { supabase } = await requireMember(`/projects/${id}/complete`);
-  const hero = uuid(formData, "hero_photo_id");
-  if (!hero) return { error: "Choose the photo that shows the finished piece best." };
+  const { count } = await supabase.from("step_photos").select("id", { count: "exact", head: true }).eq("project_id", id);
+  if (!count) return { error: "Add a photo of the finished piece first." };
   const { data, error } = await supabase
     .from("projects")
-    .update({ status: "complete", hero_photo_id: hero, completed_at: new Date().toISOString() })
+    .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString() })
     .eq("id", id)
     .select("id");
   if (error || !data?.length) return { error: "Couldn't mark it complete. Please try again." };

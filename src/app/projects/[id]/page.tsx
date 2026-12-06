@@ -43,7 +43,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       )}
       {sp.completed && (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          🎉 It&apos;s complete. The main photo now shows on your profile and in the gallery.
+          🎉 It&apos;s complete. It now shows as finished on your profile.
         </p>
       )}
 
@@ -153,7 +153,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                   </Link>
                 ) : (
                   <>
-                    <Link href={`/projects/${project.id}/complete`} className="text-muted hover:text-foreground">Change main photo</Link>
                     <form action={reopenProject}>
                       <input type="hidden" name="project_id" value={project.id} />
                       <SubmitButton className="text-muted hover:text-foreground" pendingText="…">Back to in progress</SubmitButton>

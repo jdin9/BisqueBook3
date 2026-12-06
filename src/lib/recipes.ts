@@ -50,7 +50,6 @@ export async function recipesOwnedBy(userId: string): Promise<Recipe[]> {
 
 const SUMMARY = `id, title, status, completed_at, created_at,
   owner:profiles!projects_owner_id_fkey(id, username, display_name, avatar_url),
-  hero:step_photos!projects_hero_photo_fkey(url),
   photos:step_photos!step_photos_project_id_fkey(url, created_at)`;
 
 /** Public projects made with this glaze or clay, most recently active first. */
@@ -66,9 +65,6 @@ export async function projectsUsing(type: RecipeType, id: string, limit = 24): P
     .order("created_at", { referencedTable: "photos", ascending: false })
     .limit(1, { referencedTable: "photos" })
     .limit(limit);
-  type Raw = Omit<ProjectSummary, "photo"> & { hero: { url: string } | null; photos: { url: string }[] };
-  return ((data ?? []) as unknown as Raw[]).map(({ hero, photos, ...rest }) => ({
-    ...rest,
-    photo: hero?.url ?? photos[0]?.url ?? null,
-  }));
+  type Raw = Omit<ProjectSummary, "photo"> & { photos: { url: string }[] };
+  return ((data ?? []) as unknown as Raw[]).map(({ photos, ...rest }) => ({ ...rest, photo: photos[0]?.url ?? null }));
 }

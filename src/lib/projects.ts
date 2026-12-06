@@ -23,7 +23,7 @@ export type CatalogRef = {
   brand: string;
 };
 
-export type Photo = { id: string; url: string; path: string; position: number };
+export type Photo = { id: string; url: string; path: string; position: number; created_at: string };
 
 export type Firing = {
   id: string;
@@ -104,7 +104,7 @@ export async function getProject(id: string): Promise<Project | null> {
         techniques, kiln_position, outcome_tags, result_colours, result_finishes,
         glaze:glazes(${REF}),
         firing:firings(id, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes),
-        photos:step_photos(id, url, path, position))`)
+        photos:step_photos(id, url, path, position, created_at))`)
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
@@ -163,27 +163,21 @@ export function firingResults(p: Project): FiringResult[] {
   return results;
 }
 
-/** The hero photo: the chosen one, else the last photo from a firing, else the last photo. */
-export function heroPhoto(p: Project): Photo | null {
-  const photos = allPhotos(p);
-  return (
-    photos.find((ph) => ph.id === p.hero_photo_id) ??
-    photos.filter((ph) => ph.step.kind === "firing").at(-1) ??
-    photos.at(-1) ??
-    null
-  );
+/** The main photo: the last one added (usually from the latest firing). */
+export function heroPhoto(p: Project): (Photo & { step: Step }) | null {
+  return allPhotos(p).reduce<(Photo & { step: Step }) | null>((last, ph) => (!last || ph.created_at >= last.created_at ? ph : last), null);
 }
 
 const SUMMARY = `id, title, status, completed_at, created_at,
   owner:profiles!projects_owner_id_fkey(${PERSON}),
-  hero:step_photos!projects_hero_photo_fkey(url),
   photos:step_photos!step_photos_project_id_fkey(url, created_at)`;
 
-type RawSummary = Omit<ProjectSummary, "photo"> & { hero: { url: string } | null; photos: { url: string }[] };
+type RawSummary = Omit<ProjectSummary, "photo"> & { photos: { url: string }[] };
 
+/** A project's main photo is its last photo added (the query keeps only that one). */
 function toSummary(r: RawSummary): ProjectSummary {
-  const { hero, photos, ...rest } = r;
-  return { ...rest, photo: hero?.url ?? photos[0]?.url ?? null };
+  const { photos, ...rest } = r;
+  return { ...rest, photo: photos[0]?.url ?? null };
 }
 
 /** A member's own projects, newest first (in progress and complete). */

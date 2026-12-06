@@ -6,12 +6,9 @@ import { getCurrentProfile, getProfileByUsername } from "@/lib/profile";
 import { collectionsFor } from "@/lib/collections";
 import { CollectionCard } from "@/components/collections/collection-card";
 import { ProjectCard } from "@/components/projects/project-card";
-import { ResultCard } from "@/components/projects/result-card";
 import { FollowButton } from "@/components/people/follow-button";
-import { catalogueResults, publicProjects } from "@/lib/projects";
-import { resultCount } from "@/lib/catalog-pages";
+import { publicProjects } from "@/lib/projects";
 import { recipesOwnedBy } from "@/lib/recipes";
-import { saveInfo } from "@/lib/saved";
 import { followCounts, followingIds } from "@/lib/follows";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
@@ -22,34 +19,29 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
 }
 
 const TABS = [
-  { key: "pieces", label: "Pieces" },
   { key: "projects", label: "Projects" },
   { key: "recipes", label: "Recipes" },
   { key: "collections", label: "Collections" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
-const PAGE = 24;
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
   const [{ username }, sp] = await Promise.all([params, searchParams]);
   const [profile, viewer] = await Promise.all([getProfileByUsername(username), getCurrentProfile()]);
   if (!profile) notFound();
-  const tab: Tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as Tab) : "pieces";
+  const tab: Tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as Tab) : "projects";
   const isMe = viewer?.id === profile.id;
   const name = profile.display_name ?? `@${profile.username}`;
 
-  const [counts, myFollows, pieceCount, projects, recipes, collections, pieces] = await Promise.all([
+  const [counts, myFollows, projects, recipes, collections] = await Promise.all([
     followCounts(profile.id),
     followingIds(viewer?.id),
-    resultCount({ potters: [profile.id] }),
     publicProjects({ ownerId: profile.id, limit: 60 }),
     recipesOwnedBy(profile.id),
     collectionsFor(profile.id),
-    tab === "pieces" ? catalogueResults({ potters: [profile.id] }, { limit: PAGE + 1 }) : Promise.resolve([]),
   ]);
-  const save = tab === "pieces" ? await saveInfo(viewer?.id, pieces.map((r) => r.stepId)) : null;
   const joined = new Date(profile.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  const n: Record<Tab, number> = { pieces: pieceCount, projects: projects.length, recipes: recipes.length, collections: collections.length };
+  const n: Record<Tab, number> = { projects: projects.length, recipes: recipes.length, collections: collections.length };
 
   return (
     <div className="space-y-8">
@@ -80,7 +72,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         {TABS.map((t) => {
           const on = t.key === tab;
           return (
-            <Link key={t.key} href={`/u/${profile.username}${t.key === "pieces" ? "" : `?tab=${t.key}`}`} scroll={false}
+            <Link key={t.key} href={`/u/${profile.username}${t.key === "projects" ? "" : `?tab=${t.key}`}`} scroll={false}
               aria-current={on ? "page" : undefined}
               className={`-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold sm:text-base ${on ? "border-brand text-brand-dark" : "border-transparent text-muted hover:text-foreground"}`}>
               {t.label} <span className="font-normal text-muted">{n[t.key] >= 1000 ? "1,000+" : n[t.key]}</span>
@@ -88,27 +80,6 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           );
         })}
       </nav>
-
-      {tab === "pieces" && (
-        pieces.length === 0 ? (
-          <div className="card text-sm text-muted">
-            {isMe
-              ? <>Your glaze firings with photos show here. <Link href="/projects/new" className="text-brand underline">Log a piece</Link>.</>
-              : <>No fired pieces yet.{projects.length > 0 && <> <Link href={`/u/${profile.username}?tab=projects`} className="text-brand underline">See {projects.length === 1 ? "their project" : `their ${projects.length} projects`}</Link> in progress.</>}</>}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {pieces.slice(0, PAGE).map((r) => <ResultCard key={r.stepId} r={r} save={save} />)}
-            </div>
-            {pieces.length > PAGE && (
-              <Link href={`/catalogue?potters=${profile.id}`} className="inline-block text-sm font-semibold text-brand hover:underline">
-                See all {pieceCount >= 1000 ? "" : pieceCount} in the catalogue →
-              </Link>
-            )}
-          </div>
-        )
-      )}
 
       {tab === "projects" && (
         projects.length === 0 ? (

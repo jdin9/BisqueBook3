@@ -41,7 +41,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - After a glaze firing: outcome tags (looks great, ran, crawled…)
 - Glaze and clay pickers search the catalog as you type ("pc 20", "amaco blue rutile") and show your collections and recently used items first
 - Photos are resized and stripped of location data in the browser; unfired glaze photos are labelled "before firing"
-- Projects are public from the start, labelled "Work in progress" until marked complete (choosing the main photo); they show on the profile and home page
+- Projects are public from the start, labelled "Work in progress" until marked complete. A project's main photo is always its last photo added (usually from the latest firing); projects show on the profile and home page
 - "Can't find it?" in the glaze and clay pickers: members add a missing item (usable straight away, marked Unverified) or, for glazes, their own recipe. Admins approve, edit or merge new items under Admin → Review; merging moves projects and collections to the existing item
 - Collection owners and editors also get "Can't find it?" on the collection's add page (glazes and clay bodies): the new item goes into the catalog as Unverified and straight onto the shelf
 - Members suggest glazes or clay bodies for a collection they've joined (/collections/[id]/suggest), including ones they add with "Can't find it?"; owners and editors see Suggestions on the collection page (and a count on the header's Collections link) and add or dismiss them
@@ -60,7 +60,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 
 - Glaze pages (/glazes/[id]) and clay body pages (/clays/[id]): what it is, every piece made with it ("on its own" for glazes), what it's most often layered with (or the glazes used most on a clay), quick cone/atmosphere/clay colour filters, whether it's on your shelf (or a link to suggest it), and ratings. Glaze and clay names link here from timelines, projects and collections; custom recipes keep their recipe page
 - Ratings: 1 to 5 stars and an optional note on a glaze, clay body or recipe, one per member, only from members who've logged a piece with it (enforced in the database). Merging a duplicate moves its ratings
-- Profiles and following: a potter's profile has tabs for their pieces, projects, recipes and collections, with follower and following counts and lists. Members follow potters from a profile or any list of people; /following shows the newest pieces from the potters you follow, or from everyone in your studios (the collections you've joined), with suggested potters to follow. Home shows "From people you follow" to members
+- Profiles and following: a potter's profile has tabs for their projects, recipes and collections, with follower and following counts and lists. Members follow potters from a profile or any list of people; /following shows the newest pieces from the potters you follow, or from everyone in your studios (the collections you've joined), with suggested potters to follow. Home shows "From people you follow" to members
 
 ### Making someone an admin
 

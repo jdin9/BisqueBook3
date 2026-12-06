@@ -265,35 +265,20 @@ export function StepForm({
 // Complete
 // ---------------------------------------------------------------------------
 
-export function CompleteForm({
-  projectId,
-  photos,
-  defaultHero,
-}: {
-  projectId: string;
-  photos: { id: string; url: string; caption: string }[];
-  defaultHero: string | null;
-}) {
+export function CompleteForm({ projectId, photo }: { projectId: string; photo: { url: string; caption: string } }) {
   const [state, action] = useActionState(completeProject, initial);
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="project_id" value={projectId} />
-      <fieldset>
-        <legend className="field-label">Choose the main photo</legend>
-        <p className="field-hint mb-3 mt-0">It&apos;s the one people see first in the catalogue. Pick one that shows the finished piece.</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {photos.map((ph) => (
-            <label key={ph.id} className="cursor-pointer">
-              <input type="radio" name="hero_photo_id" value={ph.id} defaultChecked={ph.id === defaultHero} className="peer sr-only" />
-              <span className="block overflow-hidden rounded-xl ring-brand ring-offset-2 transition peer-checked:ring-4 peer-focus-visible:ring-2">
-                {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
-                <img src={ph.url} alt="" className="aspect-square w-full object-cover" />
-              </span>
-              <span className="mt-1 block text-xs text-muted">{ph.caption}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <div>
+        <p className="field-label">Main photo</p>
+        <p className="field-hint mb-3 mt-0">
+          Your last photo added is the one people see first. If you add more later, for example after a reglaze, the newest one takes its place.
+        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
+        <img src={photo.url} alt="" className="aspect-square w-full max-w-xs rounded-xl object-cover" />
+        <span className="mt-1 block text-xs text-muted">{photo.caption}</span>
+      </div>
       <FormMessage error={state.error} />
       <div className="flex flex-wrap gap-3">
         <SubmitButton className="btn-primary" pendingText="Publishing…">Mark complete and share</SubmitButton>
