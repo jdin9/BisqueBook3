@@ -36,7 +36,7 @@ export default async function Home() {
           ) : (
             <Link href="/sign-up" className="btn-primary">Get started, it&apos;s free</Link>
           )}
-          <Link href="/how-it-works" className="btn-secondary">How it works</Link>
+          <Link href="/tutorial" className="btn-secondary">Tutorial</Link>
         </div>
 
         {memberCount > 0 && (

@@ -5,6 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { isAdmin } from "@/lib/site";
 import { pendingReviewCount } from "@/lib/catalog-server";
 import { suggestionsWaiting } from "@/lib/collections";
+import { type MenuItem, PrimaryLinks, SiteMenu } from "@/components/site-menu";
+import { signOut } from "@/app/auth/actions";
 import logo from "../../public/brand/4pottery-logo.png";
 
 export async function SiteHeader() {
@@ -13,70 +15,52 @@ export async function SiteHeader() {
   const pending = admin ? await pendingReviewCount() : 0;
   const waiting = profile ? await suggestionsWaiting(profile.id) : { count: 0, collectionId: null };
 
+  const collections = waiting.collectionId ? `/collections/${waiting.collectionId}#suggestions` : "/collections";
+  const items: MenuItem[] = profile
+    ? [
+        { href: "/catalogue", label: "Catalogue", primary: true },
+        { href: collections, label: "Collections", primary: true, badge: waiting.count },
+        { href: "/projects", label: "Projects", primary: true },
+        { href: "/firing", label: "Firing", primary: true },
+        { href: "/following", label: "Following", divider: true },
+        { href: "/saved", label: "Saved" },
+        { href: `/u/${profile.username}`, label: "Your profile" },
+        ...(admin ? [{ href: pending ? "/admin/review" : "/admin", label: "Admin", badge: pending, gold: true }] : []),
+        { href: "/tutorial", label: "Tutorial", divider: true },
+        { href: "/settings", label: "Settings" },
+      ]
+    : [
+        { href: "/catalogue", label: "Catalogue", primary: true },
+        { href: "/collections", label: "Collections", primary: true },
+        { href: "/tutorial", label: "Tutorial", primary: true },
+        { href: "/sign-in", label: "Sign in", divider: true },
+        { href: "/sign-up", label: "Create an account" },
+      ];
+
   return (
     <header className="sticky top-0 z-10 print:hidden bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 whitespace-nowrap px-2 py-2.5 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-3 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="The Mudroom home">
           <Image src={logo} alt="4 Pottery" priority className="h-7 w-auto shrink-0 min-[380px]:h-8 sm:h-10" />
-          <span className={`hidden h-7 w-px bg-white/30 ${admin ? "md:block" : "sm:block"}`} aria-hidden />
-          <span className={`hidden font-display text-xl font-bold tracking-tight ${admin ? "md:inline" : "sm:inline"}`}>
+          <span className={`hidden h-7 w-px bg-white/30 sm:block md:hidden lg:block`} aria-hidden />
+          <span className={`hidden font-display text-xl font-bold tracking-tight sm:inline md:hidden lg:inline`}>
             The Mudroom
           </span>
         </Link>
 
-        <nav className="flex min-w-0 items-center gap-1.5 text-[13px] min-[380px]:gap-2.5 min-[380px]:text-sm sm:gap-4">
-          <Link href="/how-it-works" className="hidden text-white/80 hover:text-white md:inline">
-            How it works
-          </Link>
-          <Link href="/catalogue" className="text-white/80 hover:text-white">
-            Catalogue
-          </Link>
-          <Link href={waiting.collectionId ? `/collections/${waiting.collectionId}#suggestions` : "/collections"}
-            className="text-white/80 hover:text-white"
-            aria-label={waiting.count ? `Collections, ${waiting.count} suggestions waiting` : undefined}>
-            Collections
-            {waiting.count > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 py-px text-xs font-semibold text-brand-dark">{waiting.count}</span>}
-          </Link>
+        <div className="flex min-w-0 items-center gap-1 text-sm sm:gap-2">
+          <PrimaryLinks items={items} />
           {profile ? (
-            <>
-              <Link href="/projects" className="text-white/80 hover:text-white">
-                Projects
-              </Link>
-              <Link href="/following" className="hidden text-white/80 hover:text-white md:inline">
-                Following
-              </Link>
-              <Link href="/saved" className="hidden text-white/80 hover:text-white sm:inline">
-                Saved
-              </Link>
-              {admin && (
-                <Link href={pending ? "/admin/review" : "/admin"} className="font-semibold text-gold hover:text-white"
-                  aria-label={pending ? `Admin, ${pending} to review` : "Admin"}>
-                  <span className="hidden min-[400px]:inline">Admin</span>
-                  <span className="min-[400px]:hidden" aria-hidden>⚙</span>
-                  {pending > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 py-px text-xs text-brand-dark">{pending}</span>}
-                </Link>
-              )}
-              <Link href="/settings" className="hidden text-white/80 hover:text-white sm:inline">
-                Settings
-              </Link>
-              <Link href={`/u/${profile.username}`} aria-label="Your profile">
-                <Avatar url={profile.avatar_url} name={profile.display_name ?? profile.username} size={34} />
-              </Link>
-            </>
+            <Link href={`/u/${profile.username}`} aria-label="Your profile" className="ml-1 shrink-0">
+              <Avatar url={profile.avatar_url} name={profile.display_name ?? profile.username} size={34} />
+            </Link>
           ) : (
-            <>
-              <Link href="/sign-in" className="hidden text-white/80 hover:text-white sm:inline">
-                Sign in
-              </Link>
-              <Link
-                href="/sign-up"
-                className="rounded-full bg-gold px-3 py-1.5 font-semibold text-brand-dark transition hover:bg-white"
-              >
-                Get started
-              </Link>
-            </>
+            <Link href="/sign-up" className="shrink-0 rounded-full bg-gold px-3 py-1.5 font-semibold text-brand-dark transition hover:bg-white">
+              Get started
+            </Link>
           )}
-        </nav>
+          <SiteMenu items={items} signOut={profile ? signOut : undefined} />
+        </div>
       </div>
     </header>
   );

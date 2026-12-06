@@ -13,7 +13,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Username picked at sign-up (or on a welcome step after Google/Apple sign-in)
 - Password reset by email
 - Settings: profile photo (location data stripped), username, display name, bio
-- Home page: welcome, member count, recent members, gallery placeholder; How it works page
+- Home page: welcome, member count, recent members, gallery placeholder; Tutorial page
 - 4 Pottery branding: logo, colours and fonts from 4pottery.ca
 - Public profile pages at `/u/<username>`
 

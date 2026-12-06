@@ -265,3 +265,48 @@ export async function problemsForProject(projectId: string): Promise<{ load: str
       problems: r.problems, note: r.problem_note, photos: problemPhotos(supabase, r.problem_photos),
     }));
 }
+
+// ---------------------------------------------------------------------------
+// The Firing page
+// ---------------------------------------------------------------------------
+
+export type FiringStudio = { id: string; name: string; manages: boolean; loading: KilnLoad[]; recent: KilnLoad[] };
+export type PieceInKiln = { project_id: string; title: string; load: string; studio: string };
+
+/** The studios someone belongs to (managers first, with their loads) and their own pieces waiting in a kiln. */
+export async function firingOverview(userId: string): Promise<{ studios: FiringStudio[]; inKiln: PieceInKiln[] }> {
+  const supabase = await createClient();
+  const [{ data: owned }, { data: edits }, { data: joined }, { data: items }] = await Promise.all([
+    supabase.from("collections").select("id, name").eq("owner_id", userId).eq("is_studio", true),
+    supabase.from("collection_editors").select("collection_id").eq("user_id", userId),
+    supabase.from("collection_members").select("collection_id").eq("user_id", userId),
+    supabase
+      .from("kiln_load_items")
+      .select("project_id, project:projects!inner(title, owner_id), load:kiln_loads!inner(name, status, collections(name))")
+      .eq("project.owner_id", userId)
+      .eq("load.status", "loading")
+      .limit(100),
+  ]);
+  const managed = new Set([...(owned ?? []).map((c) => c.id), ...(edits ?? []).map((e) => e.collection_id)]);
+  const others = [...new Set([...(edits ?? []).map((e) => e.collection_id), ...(joined ?? []).map((m) => m.collection_id)])]
+    .filter((id) => !(owned ?? []).some((c) => c.id === id));
+  const { data: more } = others.length
+    ? await supabase.from("collections").select("id, name").in("id", others).eq("is_studio", true)
+    : { data: [] as { id: string; name: string }[] };
+  const all = [...(owned ?? []), ...(more ?? [])];
+  const studios = await Promise.all(all.map(async (c) => {
+    const manages = managed.has(c.id);
+    const loads = manages ? await kilnLoads(c.id) : [];
+    return {
+      id: c.id, name: c.name, manages,
+      loading: loads.filter((l) => l.status === "loading"),
+      recent: loads.filter((l) => l.status === "fired").slice(0, 3),
+    };
+  }));
+  studios.sort((a, b) => Number(b.manages) - Number(a.manages) || a.name.localeCompare(b.name));
+  type Row = { project_id: string; project: { title: string }; load: { name: string; collections: { name: string } | null } };
+  const inKiln = ((items ?? []) as unknown as Row[]).map((r) => ({
+    project_id: r.project_id, title: r.project.title, load: r.load.name, studio: r.load.collections?.name ?? "your studio",
+  }));
+  return { studios, inKiln };
+}

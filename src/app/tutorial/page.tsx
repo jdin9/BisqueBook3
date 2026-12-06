@@ -1,0 +1,90 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = { title: "Tutorial" };
+
+type Step = { title: string; body: string; link?: [string, string] };
+
+const SECTIONS: { heading: string; intro: string; steps: Step[] }[] = [
+  {
+    heading: "Log your pieces",
+    intro: "A project is one piece, from greenware to the finished pot.",
+    steps: [
+      { title: "Start a project", body: "Snap a photo of your piece and note the clay body. It's shared in the Mudroom from the start, so others can follow along.", link: ["/projects/new", "New project"] },
+      { title: "Log every layer", body: "Each glaze gets a photo, how it went on (dipped, brushed, poured), how many coats or seconds, and where. Underglaze on greenware counts too." },
+      { title: "Record every firing", body: "Bisque or glaze, the cone and how it came out: great, ran, crawled or crazed. Add more glaze and fire again as many times as you like. The last photo you add becomes the piece's main photo." },
+      { title: "Mark it complete", body: "When the piece is done, mark it complete. Every glaze firing joins the gallery with its full story." },
+    ],
+  },
+  {
+    heading: "Find glazes you can use",
+    intro: "Collections are sets of glazes and clays, like your studio's shelf or your own kit.",
+    steps: [
+      { title: "Browse the catalogue", body: "Look up any glaze and see what people made with it, how it fired and what it was layered with.", link: ["/catalogue", "Catalogue"] },
+      { title: "Join or start a collection", body: "Join your studio's collection, or start one with the glazes on your shelf.", link: ["/collections", "Collections"] },
+      { title: "Filter to what you can make", body: "In the catalogue, filter everyone's pieces down to the ones made with glazes from your collections." },
+      { title: "Follow potters", body: "Follow people whose work you like and see their new pieces under Following." },
+    ],
+  },
+  {
+    heading: "Fire with your studio",
+    intro: "A studio is a collection with members. Its owner and managers keep the kiln records.",
+    steps: [
+      { title: "Join your studio", body: "Scan the QR code on the studio poster, or enter its code.", link: ["/join", "Join a studio"] },
+      { title: "Set up the kilns", body: "Owners and managers: under Firing, add each kiln, how it's controlled (switches, sitter, timer, controller) and when the elements were last replaced." },
+      { title: "Load the kiln", body: "Start a load and tick members' pieces as they go in, or just note how full the kiln is if the pieces aren't on the site.", link: ["/firing", "Firing"] },
+      { title: "Keep the firing log", body: "Log switch changes, temperatures, the vent and notes as you go. Logging the shut-off marks the firing done and puts it on every piece's timeline. Don't know when the sitter dropped? Log just the day." },
+      { title: "Unload", body: "Add witness cones and photos, and report any problems with a piece (glaze ran or spat, stuck to a shelf or cookie, cracked, blew up) with photos. The potter sees it on their piece." },
+    ],
+  },
+];
+
+export default function TutorialPage() {
+  const starts = SECTIONS.map((_, i) => SECTIONS.slice(0, i).reduce((t, s) => t + s.steps.length, 0));
+  return (
+    <div className="mx-auto max-w-2xl space-y-10">
+      <div>
+        <h1 className="font-display text-3xl font-bold">Tutorial</h1>
+        <p className="mt-2 text-lg text-muted">
+          The Mudroom is a shared logbook for pottery: what went on each piece, and how it came out of the kiln.
+        </p>
+        <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2 text-sm">
+          {SECTIONS.map((s, i) => (
+            <a key={s.heading} href={`#part-${i + 1}`} className="rounded-full border border-line bg-surface px-3 py-1.5 font-medium hover:border-brand">{s.heading}</a>
+          ))}
+        </nav>
+      </div>
+
+      {SECTIONS.map((s, i) => (
+        <section key={s.heading} id={`part-${i + 1}`} className="scroll-mt-24 space-y-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold">{s.heading}</h2>
+            <p className="mt-1 text-muted">{s.intro}</p>
+          </div>
+          <ol className="space-y-3">
+            {s.steps.map((step, j) => {
+              const n = starts[i] + j + 1;
+              return (
+                <li key={step.title} className="card flex gap-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand font-display font-bold text-gold">{n}</span>
+                  <div>
+                    <h3 className="font-semibold">{step.title}</h3>
+                    <p className="mt-1 text-muted">{step.body}</p>
+                    {step.link && (
+                      <Link href={step.link[0]} className="mt-2 inline-block text-sm font-semibold text-brand hover:underline">{step.link[1]} →</Link>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+
+      <div className="card bg-brand-soft/60 text-center">
+        <p className="font-semibold">It&apos;s free to join.</p>
+        <Link href="/sign-up" className="btn-primary mt-4">Get started</Link>
+      </div>
+    </div>
+  );
+}
