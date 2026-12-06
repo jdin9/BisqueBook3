@@ -159,10 +159,19 @@ export async function addToKilnLoad(formData: FormData): Promise<void> {
   q.delete("added");
   q.delete("add_error");
   if (ids.length) {
-    const { error } = await supabase
-      .from("kiln_load_items")
-      .upsert(ids.map((project_id) => ({ load_id: lid, project_id, added_by: userId })), { onConflict: "load_id,project_id", ignoreDuplicates: true });
-    q.set(error ? "add_error" : "added", String(ids.length));
+    const { data: load } = await supabase.from("kiln_loads").select("status").eq("id", lid).maybeSingle();
+    if (load?.status === "fired") {
+      // Added after the firing: each piece gets the firing on its timeline straight away.
+      const { data: n, error } = await supabase.rpc("add_to_fired_kiln_load", { p_load: lid, p_projects: ids });
+      q.set(error ? "add_error" : "added", String(error ? ids.length : n));
+      revalidatePath("/projects");
+      for (const pid of ids) revalidatePath(`/projects/${pid}`);
+    } else {
+      const { error } = await supabase
+        .from("kiln_load_items")
+        .upsert(ids.map((project_id) => ({ load_id: lid, project_id, added_by: userId })), { onConflict: "load_id,project_id", ignoreDuplicates: true });
+      q.set(error ? "add_error" : "added", String(ids.length));
+    }
   }
   redirect(`/collections/${cid}/kiln/${lid}?${q}`);
 }

@@ -210,7 +210,7 @@ export async function loadCandidates(
   const q = (opts.q ?? "").replace(/[%_\\,()]/g, " ").trim();
   if (q) query = query.ilike("title", `%${q}%`);
 
-  const [{ data }, { data: taken }] = await Promise.all([
+  const [{ data }, { data: taken }, { data: here }] = await Promise.all([
     query,
     supabase
       .from("kiln_load_items")
@@ -218,13 +218,15 @@ export async function loadCandidates(
       .eq("load.collection_id", load.collection_id)
       .eq("load.status", "loading")
       .limit(3000),
+    supabase.from("kiln_load_items").select("project_id").eq("load_id", load.id).limit(500),
   ]);
+  const already = new Set((here ?? []).map((h) => h.project_id));
   const inLoad = new Map(
     ((taken ?? []) as unknown as { project_id: string; load: { id: string; name: string } }[]).map((t) => [t.project_id, t.load]),
   );
   const kind = load.firing_type;
   return toPieces((data ?? []) as unknown as RawPiece[])
-    .filter((p) => inLoad.get(p.id)?.id !== load.id)
+    .filter((p) => !already.has(p.id))
     .map((p) => {
       const other = inLoad.get(p.id);
       return other ? { ...p, inLoad: { id: other.id, name: other.name } } : p;

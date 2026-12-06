@@ -60,11 +60,13 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
   const finished = sp.finished === "1";
   const [log, kilns] = tab === "log" ? await Promise.all([firingLog(load.id), studioKilns(c.id)]) : [null, []];
   const kiln = kilns.find((k) => k.id === load.kiln_id) ?? null;
-  const [candidates, people] = loading && tab === "pieces"
+  const adding = loading || sp.add === "1";
+  const [candidates, people] = adding && tab === "pieces"
     ? await Promise.all([loadCandidates(load, { q, potter, finished }), studioPeople(c.id, c.owner.id, c.editors.map((e) => e.id))])
     : [[], []];
-  const ready = candidates.filter((p) => p.ready[load.firing_type]);
-  const others = candidates.filter((p) => !p.ready[load.firing_type]);
+  // Once fired, "ready" says nothing (pieces have moved on), so they're all listed together.
+  const ready = loading ? candidates.filter((p) => p.ready[load.firing_type]) : [];
+  const others = loading ? candidates.filter((p) => !p.ready[load.firing_type]) : candidates;
   const filterQs = new URLSearchParams({ ...(q && { q }), ...(potter && { potter }), ...(finished && { finished: "1" }) }).toString();
   const kind = load.firing_type === "bisque" ? "bisque" : "glaze";
   const problemCounts = new Map<string, number>();
@@ -125,7 +127,7 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
           {sp.fired === "0" ? "None of its pieces are on the site, so no one's timeline changed." : <>The firing is now on {sp.fired === "1" ? "that piece's" : `all ${sp.fired} pieces'`} timelines, and each potter can add their photos and how it came out. Anything go wrong? Use &ldquo;Report a problem&rdquo; under a piece below.</>}
         </p>
       )}
-      {sp.added && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Added to the load.</p>}
+      {sp.added && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">{loading ? "Added to the load." : `Added to this firing: ${sp.added} ${sp.added === "1" ? "piece" : "pieces"}, each with the firing on its timeline.`}</p>}
       {sp.add_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t add those. Only pieces by studio members can go in.</p>}
 
       {tab === "pieces" && (
@@ -207,13 +209,25 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
         )}
       </section>
 
-      {loading && (
+      {!loading && !adding && (
+        <div className="card flex flex-wrap items-center justify-between gap-3" id="add">
+          <p className="text-sm text-muted">Forgot some? Pieces added now get this firing on their timeline, dated {formatDate(load.fired_on!)}.</p>
+          <Link href={`${here}?add=1#add`} className="btn-secondary text-sm">Add pieces to this firing</Link>
+        </div>
+      )}
+
+      {adding && (
         <section className="space-y-4" id="add">
           <div>
-            <h2 className="font-display text-xl font-bold">Add pieces</h2>
-            <p className="text-sm text-muted">Only pieces by people in {c.name}. Tap the ones going in, then add them.</p>
+            <h2 className="font-display text-xl font-bold">{loading ? "Add pieces" : "Add pieces to this firing"}</h2>
+            <p className="text-sm text-muted">
+              {loading
+                ? <>Only pieces by people in {c.name}. Tap the ones going in, then add them.</>
+                : <>Only pieces by people in {c.name}. Each one you add gets this firing on its timeline, dated {formatDate(load.fired_on!)}. Its potter can remove the step if it&apos;s wrong.</>}
+            </p>
           </div>
           <form method="get" action={`${here}#add`} className="flex flex-wrap items-end gap-3">
+            {!loading && <input type="hidden" name="add" value="1" />}
             <div className="min-w-40 flex-1">
               <label htmlFor="q" className="field-label">Search titles</label>
               <input id="q" name="q" type="search" defaultValue={q} className="field-input" placeholder="Mug, bowl…" />
@@ -249,12 +263,12 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
               )}
               {others.length > 0 && (
                 <details open={ready.length === 0} className="space-y-2">
-                  <summary className="cursor-pointer font-semibold">Other pieces <span className="font-normal text-muted">{others.length}</span></summary>
+                  <summary className="cursor-pointer font-semibold">{loading ? "Other pieces" : "Members' pieces"} <span className="font-normal text-muted">{others.length}</span></summary>
                   <div className="pt-2">{pickGrid(others)}</div>
                 </details>
               )}
               <div className="sticky bottom-3 z-10">
-                <SubmitButton className="btn-primary shadow-lg" pendingText="Adding…">Add selected to the load</SubmitButton>
+                <SubmitButton className="btn-primary shadow-lg" pendingText="Adding…">{loading ? "Add selected to the load" : "Add selected to this firing"}</SubmitButton>
               </div>
             </form>
           )}
