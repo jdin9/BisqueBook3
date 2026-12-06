@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, firingPresets, getCollection, presetSummary } from "@/lib/collections";
 import { kilnLoads } from "@/lib/studios";
+import { studioKilns } from "@/lib/kilns";
 import { formatDate } from "@/components/projects/timeline";
 import { createKilnLoad } from "@/app/studios/actions";
 import { SubmitButton } from "@/components/form-bits";
@@ -20,7 +21,8 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
   if (!c) notFound();
   const { canEdit } = await collectionRole(c, profile.id);
   if (!c.is_studio || !canEdit) redirect(`/collections/${id}`);
-  const [loads, presets] = await Promise.all([kilnLoads(c.id), firingPresets(c.id)]);
+  const [loads, presets, kilns] = await Promise.all([kilnLoads(c.id), firingPresets(c.id), studioKilns(c.id)]);
+  const activeKilns = kilns.filter((k) => !k.retired);
   const loading = loads.filter((l) => l.status === "loading");
   const fired = loads.filter((l) => l.status === "fired");
 
@@ -28,7 +30,12 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
     <div className="mx-auto max-w-3xl space-y-8">
       <Link href={`/collections/${c.id}`} className="text-sm text-muted hover:text-foreground">← {c.name}</Link>
       <div>
-        <h1 className="font-display text-3xl font-bold">Kiln loads</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="font-display text-3xl font-bold">Kiln loads</h1>
+          <Link href={`/collections/${c.id}/kilns`} className="text-sm font-semibold text-brand hover:underline">
+            {kilns.length ? `Kilns (${kilns.length})` : "Add your kilns"} →
+          </Link>
+        </div>
         <p className="mt-1 text-muted">
           Start a load, add your members&apos; pieces as they go in, then fire it. Every piece gets the firing on its timeline,
           and each potter adds their photos and how it came out.
@@ -63,6 +70,15 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
                 </label>
               ))}
             </fieldset>
+            {activeKilns.length > 0 && (
+              <div>
+                <label htmlFor="kiln_id" className="field-label">Kiln</label>
+                <select id="kiln_id" name="kiln_id" defaultValue={activeKilns.length === 1 ? activeKilns[0].id : ""} className="field-input max-w-xs">
+                  <option value="">Not set</option>
+                  {activeKilns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                </select>
+              </div>
+            )}
             <div>
               <label htmlFor="name" className="field-label">Name (optional)</label>
               <input id="name" name="name" maxLength={80} className="field-input" placeholder="e.g. Big kiln, Friday" />

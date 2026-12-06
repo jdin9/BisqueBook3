@@ -14,7 +14,7 @@ export async function SiteHeader() {
   const waiting = profile ? await suggestionsWaiting(profile.id) : { count: 0, collectionId: null };
 
   return (
-    <header className="sticky top-0 z-10 bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 print:hidden bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 whitespace-nowrap px-2 py-2.5 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-3 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="The Mudroom home">
           <Image src={logo} alt="4 Pottery" priority className="h-7 w-auto shrink-0 min-[380px]:h-8 sm:h-10" />

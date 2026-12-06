@@ -143,6 +143,8 @@ export async function createKilnLoad(formData: FormData): Promise<void> {
     .select("id")
     .single();
   if (error || !data) redirect(`/collections/${cid}/kiln?load_error=1`);
+  const kiln = String(formData.get("kiln_id") ?? "");
+  if (UUID.test(kiln)) await supabase.rpc("set_kiln_load_kiln", { p_load: data.id, p_kiln: kiln });
   redirect(`/collections/${cid}/kiln/${data.id}`);
 }
 
@@ -171,6 +173,7 @@ export async function removeFromKilnLoad(formData: FormData): Promise<void> {
   const { supabase } = await requireMember(next.startsWith("/") ? next : "/projects");
   await supabase.from("kiln_load_items").delete().eq("load_id", lid).eq("project_id", pid);
   revalidatePath(`/projects/${pid}`);
+  if (next.startsWith("/") && !next.startsWith("//")) revalidatePath(next.split("?")[0]);
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : `/projects/${pid}`);
 }
 

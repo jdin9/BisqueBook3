@@ -51,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ConfigNotice />
         <SiteHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:px-6">{children}</main>
-        <footer className="space-y-1 border-t border-line px-4 py-6 text-center text-sm text-muted">
+        <footer className="space-y-1 print:hidden border-t border-line px-4 py-6 text-center text-sm text-muted">
           <p>
             The Mudroom is part of{" "}
             <a href="https://4pottery.ca" className="font-semibold text-brand hover:underline">

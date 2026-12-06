@@ -56,13 +56,14 @@ export function formatCode(code: string) {
 export type KilnLoad = Omit<FiringPreset, "collection_id"> & {
   collection_id: string;
   preset_id: string | null;
+  kiln_id: string | null;
   status: "loading" | "fired";
   fired_on: string | null;
   created_at: string;
   pieces: number;
 };
 
-const LOAD = "id, collection_id, preset_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at";
+const LOAD = "id, collection_id, preset_id, kiln_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at";
 
 /** A studio's kiln loads: those being loaded first, then fired ones, newest first. */
 export async function kilnLoads(collectionId: string): Promise<KilnLoad[]> {
