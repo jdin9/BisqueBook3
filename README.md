@@ -60,6 +60,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 
 - Glaze pages (/glazes/[id]) and clay body pages (/clays/[id]): what it is, every piece made with it ("on its own" for glazes), what it's most often layered with (or the glazes used most on a clay), quick cone/atmosphere/clay colour filters, whether it's on your shelf (or a link to suggest it), and ratings. Glaze and clay names link here from timelines, projects and collections; custom recipes keep their recipe page
 - Ratings: 1 to 5 stars and an optional note on a glaze, clay body or recipe, one per member, only from members who've logged a piece with it (enforced in the database). Merging a duplicate moves its ratings
+- Profiles and following: a potter's profile has tabs for their pieces, projects, recipes and collections, with follower and following counts and lists. Members follow potters from a profile or any list of people; /following shows the newest pieces from the potters you follow, or from everyone in your studios (the collections you've joined), with suggested potters to follow. Home shows "From people you follow" to members
 
 ### Making someone an admin
 

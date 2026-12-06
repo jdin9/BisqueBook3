@@ -3,7 +3,8 @@ import { getCurrentProfile } from "@/lib/profile";
 import { getCommunitySnapshot } from "@/lib/community";
 import { Avatar } from "@/components/avatar";
 import { ResultCard } from "@/components/projects/result-card";
-import { recentResults } from "@/lib/projects";
+import { catalogueResults, recentResults } from "@/lib/projects";
+import { followingIds } from "@/lib/follows";
 import { saveInfo } from "@/lib/saved";
 
 export default async function Home() {
@@ -12,7 +13,9 @@ export default async function Home() {
     getCommunitySnapshot(),
     recentResults(12),
   ]);
-  const save = await saveInfo(profile?.id, fresh.map((r) => r.stepId));
+  const follows = await followingIds(profile?.id);
+  const followed = follows.length ? await catalogueResults({ potters: follows }, { limit: 4 }) : [];
+  const save = await saveInfo(profile?.id, [...fresh, ...followed].map((r) => r.stepId));
 
   return (
     <div className="space-y-12">
@@ -53,6 +56,27 @@ export default async function Home() {
           </div>
         )}
       </section>
+
+      {/* From people you follow (members) */}
+      {profile && (
+        <section>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-2xl font-bold">From people you follow</h2>
+            <Link href="/following" className="shrink-0 text-sm font-semibold text-brand hover:underline">See all →</Link>
+          </div>
+          {followed.length > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {followed.map((r) => <ResultCard key={r.stepId} r={r} save={save} />)}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted">
+              {follows.length
+                ? "Nothing new from them yet."
+                : <>Follow potters whose work you like, and their new pieces show up here. <Link href="/following" className="text-brand underline">Find potters to follow</Link>.</>}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* The gallery */}
       <section>

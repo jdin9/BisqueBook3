@@ -42,6 +42,9 @@ export async function SiteHeader() {
               <Link href="/projects" className="text-white/80 hover:text-white">
                 Projects
               </Link>
+              <Link href="/following" className="hidden text-white/80 hover:text-white md:inline">
+                Following
+              </Link>
               <Link href="/saved" className="hidden text-white/80 hover:text-white sm:inline">
                 Saved
               </Link>
