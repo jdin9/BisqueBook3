@@ -53,29 +53,6 @@ export const CLAY_COLOURS = [
   "yellow", "green", "blue", "purple", "pink",
 ];
 
-/**
- * A guess at a clay body's fired colour from its name, offered to admins as a
- * suggestion (never saved without them). Empty when the name doesn't say.
- */
-export function guessClayColours(name: string): string[] {
-  const n = name.toLowerCase();
-  const out = new Set<string>();
-  if (/off[- ]?white|ivory|cream/.test(n)) out.add("cream");
-  else if (/white|snow|\bice\b|iceman|bright|polar/.test(n) && !/black/.test(n)) out.add("white");
-  if (/\bbuff\b|\btan\b|toast/.test(n)) out.add("tan");
-  if (/brown|chocolate|coffee|mocha|\bdark\b/.test(n)) out.add("brown");
-  if (/\bred\b|redstone|terra ?cotta|brick|rust/.test(n)) out.add("red");
-  if (/\bgr[ae]y\b/.test(n)) out.add("grey");
-  if (/black|onyx/.test(n)) out.add("black");
-  if (/speck/.test(n)) out.add("speckled");
-  if (/\bblue\b|turquoise/.test(n)) out.add("blue");
-  if (/\bgreen\b/.test(n)) out.add("green");
-  if (/\bpink\b|\brose\b/.test(n)) out.add("pink");
-  // Plain porcelain fires white; coloured porcelains say their colour in the name.
-  if (!out.size && /porcelain/.test(n)) out.add("white");
-  return CLAY_COLOURS.filter((c) => out.has(c));
-}
-
 export type CatalogItem = {
   id: string;
   brand_id: string;

@@ -403,3 +403,11 @@ export async function requireOwnProject(id: string, next: string) {
 export function toPickerItem(r: CatalogRef | null) {
   return r ? { id: r.id, name: r.name, code: r.code, line: r.line, kind: r.kind, brand: r.brand, status: r.status } : null;
 }
+
+/** The project's clay, when the catalog has no colour for it yet (the potter is asked when they fire). */
+export async function clayWithoutColour(project: Pick<Project, "clay">): Promise<{ label: string } | null> {
+  if (!project.clay) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("clay_bodies").select("colours").eq("id", project.clay.id).maybeSingle();
+  return data && data.colours.length === 0 ? { label: refLabel(project.clay) } : null;
+}

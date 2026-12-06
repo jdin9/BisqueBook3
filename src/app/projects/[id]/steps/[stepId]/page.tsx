@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBrands } from "@/lib/catalog-server";
-import { quickPicks, requireOwnProject, toPickerItem } from "@/lib/projects";
+import { clayWithoutColour, quickPicks, requireOwnProject, toPickerItem } from "@/lib/projects";
 import { StepForm } from "@/components/projects/project-forms";
 
 const TITLES = { start: "Edit the start", glaze: "Edit glaze layer", firing: "Edit firing", note: "Edit note" } as const;
@@ -18,13 +18,14 @@ export default async function EditStep({ params }: PageProps<"/projects/[id]/ste
     ? await Promise.all([getBrands(), quickPicks(viewer.id, "glazes")])
     : [[], []];
   const f = step.firing;
+  const clayToColour = step.kind === "firing" ? await clayWithoutColour(project) : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <Link href={`/projects/${project.id}#step-${step.id}`} className="text-sm text-muted hover:text-foreground">← {project.title}</Link>
       <h1 className="font-display text-3xl font-bold">{TITLES[step.kind]}</h1>
       <div className="card">
-        <StepForm kind={step.kind} projectId={project.id} stepId={step.id} userId={viewer.id} brands={brands} glazePicks={glazePicks}
+        <StepForm kind={step.kind} projectId={project.id} stepId={step.id} userId={viewer.id} brands={brands} glazePicks={glazePicks} clayToColour={clayToColour}
           saved={{
             happened_on: step.happened_on,
             notes: step.notes,

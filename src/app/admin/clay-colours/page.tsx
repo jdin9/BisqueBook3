@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { RECIPE_BRAND, guessClayColours } from "@/lib/catalog";
+import { RECIPE_BRAND } from "@/lib/catalog";
 import { ClayColourRow } from "@/components/admin/clay-colour-row";
 
 type Row = {
@@ -35,8 +35,9 @@ export default async function ClayColours({ searchParams }: PageProps<"/admin/cl
         <h1 className="font-display text-3xl font-bold">Clay colours</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           The fired colour of each clay body. The catalogue&apos;s &ldquo;Clay colour&rdquo; filter uses these, so
-          &ldquo;white&rdquo; shows pieces on any white clay. Tap a colour to save it. Suggestions come from the
-          name and are only saved when you tap &ldquo;Use it&rdquo;.
+          &ldquo;white&rdquo; shows pieces on any white clay. Clays with a colour in their name are tagged
+          automatically (&ldquo;speck&rdquo; adds speckled); for the rest, the first potter to log a glaze firing on
+          the clay is asked its colour. Tap a colour here to correct one.
         </p>
         <p className="mt-2 text-sm font-semibold">{done} of {total ?? 0} clay bodies have a colour</p>
       </div>
@@ -66,7 +67,7 @@ export default async function ClayColours({ searchParams }: PageProps<"/admin/cl
             const brand = r.brands?.name ?? "";
             const recipe = brand === RECIPE_BRAND;
             return (
-              <ClayColourRow key={r.id} id={r.id} colours={r.colours} suggestion={guessClayColours(r.name)}
+              <ClayColourRow key={r.id} id={r.id} colours={r.colours}
                 title={recipe ? r.name : `${brand} ${r.code ? `${r.code} ` : ""}${r.name}`}
                 detail={[recipe ? `Own clay ${r.line ?? ""}` : r.line, r.kind, r.status === "pending" && "Unverified"].filter(Boolean).join(" · ")} />
             );

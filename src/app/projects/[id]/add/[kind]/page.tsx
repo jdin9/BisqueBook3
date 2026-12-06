@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBrands } from "@/lib/catalog-server";
-import { quickPicks, requireOwnProject } from "@/lib/projects";
+import { clayWithoutColour, quickPicks, requireOwnProject } from "@/lib/projects";
 import { StepForm } from "@/components/projects/project-forms";
 import { presetsForMember, presetSummary } from "@/lib/collections";
 
@@ -34,6 +34,7 @@ export default async function AddStep({ params }: PageProps<"/projects/[id]/add/
   const presets = kind === "firing"
     ? (await presetsForMember(viewer.id)).map((p) => ({ ...p, summary: presetSummary(p) }))
     : [];
+  const clayToColour = kind === "firing" ? await clayWithoutColour(project) : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -46,7 +47,7 @@ export default async function AddStep({ params }: PageProps<"/projects/[id]/add/
         </p>
       )}
       <div className="card">
-        <StepForm kind={kind} projectId={project.id} userId={viewer.id} brands={brands} glazePicks={glazePicks} presets={presets} saved={saved} />
+        <StepForm kind={kind} projectId={project.id} userId={viewer.id} brands={brands} glazePicks={glazePicks} presets={presets} saved={saved} clayToColour={clayToColour} />
       </div>
     </div>
   );

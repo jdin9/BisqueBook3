@@ -9,7 +9,7 @@ import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Chips } from "@/components/chips";
 import { CatalogPicker, type PickerItem } from "@/components/projects/catalog-picker";
 import { PhotoField } from "@/components/projects/photo-field";
-import { CONES } from "@/lib/catalog";
+import { CLAY_COLOURS, CONES } from "@/lib/catalog";
 import {
   AMOUNT_UNITS, ATMOSPHERES, FIRING_TYPES, KILN_TYPES, METHODS, OUTCOMES, RESULT_COLOURS, RESULT_FINISHES,
   TECHNIQUES, WHERE_APPLIED, coneLabel,
@@ -140,6 +140,7 @@ export function StepForm({
   glazePicks = [],
   presets = [],
   saved = {},
+  clayToColour = null,
 }: {
   kind: "glaze" | "firing" | "note" | "start";
   projectId: string;
@@ -149,6 +150,8 @@ export function StepForm({
   glazePicks?: PickerItem[];
   presets?: PresetOption[];
   saved?: StepDefaults;
+  /** The piece's clay, when the catalog has no colour for it yet: the potter is asked. */
+  clayToColour?: { label: string } | null;
 }) {
   const [state, action] = useActionState(saveStep, initial);
   const formRef = useRef<HTMLFormElement>(null);
@@ -223,6 +226,16 @@ export function StepForm({
                 <legend className="field-label">Finish</legend>
                 <Chips name="result_finishes" options={RESULT_FINISHES} selected={v.many("result_finishes", saved.result_finishes)} />
               </fieldset>
+              {clayToColour && (
+                <fieldset>
+                  <legend className="field-label">What colour is {clayToColour.label} when fired?</legend>
+                  <p className="-mt-1 mb-2 text-sm text-muted">
+                    It doesn&apos;t have a colour in the catalog yet. Your answer sets it for everyone, so the
+                    catalogue can show pieces on this colour of clay.
+                  </p>
+                  <Chips name="clay_body_colours" options={CLAY_COLOURS} selected={v.many("clay_body_colours", [])} />
+                </fieldset>
+              )}
 
             </div>
           )}

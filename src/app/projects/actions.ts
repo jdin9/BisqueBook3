@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { CLAY_COLOURS } from "@/lib/catalog";
 import type { FormState } from "@/app/auth/actions";
 import { parseFiring, type FiringRow } from "@/lib/firing-form";
 import {
@@ -242,7 +243,7 @@ export async function saveStep(_prev: FormState, formData: FormData): Promise<Fo
   const fields = echo(formData);
   if (formData.get("uploading")) return { error: "Wait for your photos to finish uploading.", fields };
 
-  const { data: project } = await supabase.from("projects").select("id").eq("id", projectId).eq("owner_id", userId).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("id, clay_body_id").eq("id", projectId).eq("owner_id", userId).maybeSingle();
   if (!project) return { error: "Only the person who started this project can add to it." };
 
   const base: StepFields = { happened_on: date(formData), notes: text(formData, "notes", 2000) || null };
@@ -308,6 +309,12 @@ export async function saveStep(_prev: FormState, formData: FormData): Promise<Fo
   const paths = photoPaths(formData, userId).slice(0, Math.max(0, MAX_PHOTOS_PER_STEP - (count ?? 0)));
   const photoError = await addPhotos(supabase, userId, projectId, id!, paths, count ?? 0);
   if (photoError) return { error: "Saved, but the photos couldn't be attached. Please try adding them again." };
+
+  // The first potter to fire on a clay with no colour in the catalog sets it.
+  const clayColours = pickMany(formData, "clay_body_colours", CLAY_COLOURS);
+  if (firing?.firing_type === "glaze" && clayColours.length && project.clay_body_id) {
+    await supabase.rpc("set_missing_clay_colours", { p_clay: project.clay_body_id, p_colours: clayColours });
+  }
 
   await touch(supabase, projectId);
   revalidatePath(back);

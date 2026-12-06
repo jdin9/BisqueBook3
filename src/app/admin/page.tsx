@@ -35,7 +35,7 @@ export default async function AdminHome() {
         <Link href="/admin/clay-colours" className="card flex items-center justify-between gap-3 transition hover:border-brand">
           <span>
             <span className="font-display text-lg font-bold">{noColour.count} clay bodies need a colour</span>
-            <span className="block text-sm text-muted">The catalogue&apos;s &ldquo;Clay colour&rdquo; filter only finds clays you&apos;ve tagged.</span>
+            <span className="block text-sm text-muted">No colour in their name. Potters are asked when they first fire on one, or you can tag them now.</span>
           </span>
           <span className="text-brand">Tag colours →</span>
         </Link>

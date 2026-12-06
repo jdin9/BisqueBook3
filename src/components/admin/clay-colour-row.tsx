@@ -10,13 +10,11 @@ export function ClayColourRow({
   title,
   detail,
   colours: initial,
-  suggestion,
 }: {
   id: string;
   title: string;
   detail: string;
   colours: string[];
-  suggestion: string[];
 }) {
   const [colours, setColours] = useState(initial);
   const [error, setError] = useState<string>();
@@ -44,13 +42,6 @@ export function ClayColourRow({
           {pending ? "Saving…" : error ? <span className="text-red-700">{error}</span> : colours.length ? "Saved" : ""}
         </span>
       </div>
-      {colours.length === 0 && suggestion.length > 0 && (
-        <p className="text-sm">
-          <span className="text-muted">The name suggests </span>
-          <span className="font-semibold">{suggestion.join(", ")}</span>{" "}
-          <button type="button" onClick={() => save(suggestion)} className="font-semibold text-brand hover:underline">Use it</button>
-        </p>
-      )}
       <div className="flex flex-wrap gap-1.5">
         {CLAY_COLOURS.map((c) => (
           <label key={c} className="chip">
