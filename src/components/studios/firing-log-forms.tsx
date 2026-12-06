@@ -136,7 +136,7 @@ export function LogEntryForm({ collectionId, loadId, switches, started }: {
       </div>
 
       <TimeField />
-      <FormMessage error={state.error} />
+      <FormMessage error={state.error} message={state.message !== "Added." ? state.message : undefined} />
       <SubmitButton className="btn-primary" pendingText="Adding…">Add to log</SubmitButton>
     </form>
   );

@@ -177,19 +177,6 @@ export async function removeFromKilnLoad(formData: FormData): Promise<void> {
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : `/projects/${pid}`);
 }
 
-export async function fireKilnLoad(formData: FormData): Promise<void> {
-  const cid = id(formData, "collection_id");
-  const lid = id(formData, "load_id");
-  const firedOn = String(formData.get("fired_on") ?? "");
-  const { supabase } = await requireMember(`/collections/${cid}/kiln/${lid}`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(firedOn)) redirect(`/collections/${cid}/kiln/${lid}?fire_error=date`);
-  const { data, error } = await supabase.rpc("fire_kiln_load", { p_load: lid, p_fired_on: firedOn });
-  if (error) redirect(`/collections/${cid}/kiln/${lid}?fire_error=${error.code === "22023" && /day/.test(error.message) ? "date" : "1"}`);
-  revalidatePath("/");
-  revalidatePath("/projects");
-  redirect(`/collections/${cid}/kiln/${lid}?fired=${data}`);
-}
-
 export async function deleteKilnLoad(formData: FormData): Promise<void> {
   const cid = id(formData, "collection_id");
   const lid = id(formData, "load_id");

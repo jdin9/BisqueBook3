@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/app/auth/actions";
 import { PHOTO_BUCKET } from "@/lib/project-options";
+import { KILN_TZ } from "@/lib/kilns";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -126,6 +127,23 @@ export async function addLogEntry(_prev: FormState, formData: FormData): Promise
   const { error } = await supabase.from("kiln_load_events").insert(row);
   if (error) return { error: error.code === "54000" ? error.message : "Couldn't add it. Only the studio's owner and managers can log firings." };
   revalidatePath(logPath(cid, lid));
+
+  // Shutting off ends the firing: mark the load fired, on the day it shut off.
+  if (kind === "shutoff") {
+    const { data: load } = await supabase.from("kiln_loads").select("status").eq("id", lid).maybeSingle();
+    if (load?.status === "loading") {
+      const day = new Date(at).toLocaleDateString("en-CA", { timeZone: KILN_TZ });
+      const { data: fired, error: fireError } = await supabase.rpc("fire_kiln_load", { p_load: lid, p_fired_on: day });
+      if (fireError) {
+        return { message: /pieces/.test(fireError.message)
+          ? "Logged. There are no pieces in this load yet: add them, then log the shut-off again to mark it fired."
+          : "Logged, but couldn't mark the load fired. Please try logging the shut-off again." };
+      }
+      revalidatePath("/");
+      revalidatePath("/projects");
+      redirect(`${logPath(cid, lid)}?fired=${fired}#in-load`);
+    }
+  }
   return { message: "Added." };
 }
 

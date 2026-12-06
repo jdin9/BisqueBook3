@@ -5,7 +5,7 @@ import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, getCollection, presetSummary } from "@/lib/collections";
 import { getKilnLoad, loadCandidates, studioPeople, type LoadPiece } from "@/lib/studios";
 import { formatDate } from "@/components/projects/timeline";
-import { addToKilnLoad, deleteKilnLoad, fireKilnLoad, removeFromKilnLoad, reportProblems } from "@/app/studios/actions";
+import { addToKilnLoad, deleteKilnLoad, removeFromKilnLoad, reportProblems } from "@/app/studios/actions";
 import { KILN_PROBLEMS, problemList } from "@/lib/kiln-problems";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/form-bits";
@@ -65,7 +65,6 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
   const ready = candidates.filter((p) => p.ready[load.firing_type]);
   const others = candidates.filter((p) => !p.ready[load.firing_type]);
   const filterQs = new URLSearchParams({ ...(q && { q }), ...(potter && { potter }), ...(finished && { finished: "1" }) }).toString();
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
   const kind = load.firing_type === "bisque" ? "bisque" : "glaze";
   const problemCounts = new Map<string, number>();
   for (const p of load.items) for (const x of problemList(p.problems ?? [])) problemCounts.set(x, (problemCounts.get(x) ?? 0) + 1);
@@ -118,16 +117,11 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
 
       {sp.fired && (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          🔥 Fired. The firing is now on {sp.fired === "1" ? "that piece's" : `all ${sp.fired} pieces'`} timelines, and each potter can add their photos and how it came out.
+          🔥 Fired. The firing is now on {sp.fired === "1" ? "that piece's" : `all ${sp.fired} pieces'`} timelines, and each potter can add their photos and how it came out. Anything go wrong? Use &ldquo;Report a problem&rdquo; under a piece below.
         </p>
       )}
       {sp.added && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Added to the load.</p>}
       {sp.add_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t add those. Only pieces by studio members can go in.</p>}
-      {sp.fire_error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          {sp.fire_error === "date" ? "Choose the day it was fired (not in the future)." : "Couldn't fire the load. Please try again."}
-        </p>
-      )}
 
       {tab === "pieces" && (
         <>
@@ -135,6 +129,12 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
         <h2 className="font-display text-xl font-bold">In this load <span className="text-base font-normal text-muted">{load.items.length}</span></h2>
         {sp.reported && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Saved. The potter sees it on their piece.</p>}
         {sp.problem_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t save that. Please try again.</p>}
+        {loading && load.items.length > 0 && (
+          <p className="text-sm text-muted">
+            When the kiln&apos;s done, log the shut-off on the <Link href={`${here}?tab=log`} className="font-semibold text-brand hover:underline">Firing log</Link>.
+            That marks the load fired, puts the firing on every piece&apos;s timeline, and lets you report problems (glaze ran, stuck to a shelf…) here.
+          </p>
+        )}
         {!loading && (problemSummary ? (
           <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800" data-problem-summary>Problems: {problemSummary}</p>
         ) : (
@@ -190,26 +190,6 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
           </ul>
         )}
       </section>
-
-      {loading && load.items.length > 0 && (
-        <section className="card space-y-3 border-brand">
-          <h2 className="font-display text-xl font-bold">Fire it</h2>
-          <p className="text-sm text-muted">
-            When the kiln&apos;s done, fire the load: a {kind} firing goes on all {load.items.length} pieces&apos; timelines.
-            You can&apos;t undo this here; potters can remove the step from their own piece.
-          </p>
-          <form action={fireKilnLoad} className="flex flex-wrap items-end gap-3">
-            <input type="hidden" name="collection_id" value={c.id} />
-            <input type="hidden" name="load_id" value={load.id} />
-            <div>
-              <label htmlFor="fired_on" className="field-label">Fired on</label>
-              <input id="fired_on" type="date" name="fired_on" defaultValue={today} max={today} required className="field-input" />
-            </div>
-            <ConfirmButton message={`Fire ${load.items.length} ${load.items.length === 1 ? "piece" : "pieces"}? The firing goes on each piece's timeline.`}
-              className="btn-primary">🔥 Fire {load.items.length} {load.items.length === 1 ? "piece" : "pieces"}</ConfirmButton>
-          </form>
-        </section>
-      )}
 
       {loading && (
         <section className="space-y-4" id="add">
@@ -312,6 +292,9 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
 
           <section className="card space-y-3">
             <h2 className="font-display text-xl font-bold">Add to the log</h2>
+            {loading && (
+              <p className="text-sm text-muted">Logging the shut-off marks the load fired: the {load.firing_type === "bisque" ? "bisque" : "glaze"} firing goes on every piece&apos;s timeline.</p>
+            )}
             <LogEntryForm collectionId={c.id} loadId={load.id} switches={kiln?.switches ?? []} started={!!log.started} />
           </section>
 

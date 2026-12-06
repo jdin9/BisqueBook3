@@ -37,7 +37,7 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
           </Link>
         </div>
         <p className="mt-1 text-muted">
-          Start a load, add your members&apos; pieces as they go in, then fire it. Every piece gets the firing on its timeline,
+          Start a load, add your members&apos; pieces as they go in, and keep the firing log. Logging the shut-off marks it fired. Every piece gets the firing on its timeline,
           and each potter adds their photos and how it came out.
         </p>
       </div>
