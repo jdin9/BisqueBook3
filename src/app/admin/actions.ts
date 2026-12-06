@@ -395,3 +395,21 @@ export async function deleteReportedProject(formData: FormData): Promise<void> {
   revalidatePath("/", "layout");
   redirect(`/admin/reports?done=${error ? "failed" : "deleted"}`);
 }
+
+// ---------------------------------------------------------------------------
+// Feedback
+// ---------------------------------------------------------------------------
+
+/** Reply to feedback (the member gets a notification) and/or mark it done or open again. */
+export async function answerFeedback(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id"));
+  const reply = String(formData.get("reply") ?? "").trim().slice(0, 4000);
+  const status = formData.get("status") === "open" ? "open" : "done";
+  const { data: claims } = await supabase.auth.getClaims();
+  const patch: Record<string, unknown> = { status };
+  if (reply) Object.assign(patch, { reply, replied_at: new Date().toISOString(), replied_by: claims?.claims?.sub ?? null });
+  await supabase.from("feedback").update(patch).eq("id", id);
+  revalidatePath("/", "layout");
+  redirect(`/admin/feedback${status === "open" ? "" : "?done=1"}#f-${id}`);
+}

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Person } from "@/lib/collections";
 
-export type NotificationKind = "kiln_loaded" | "fired" | "problem" | "follow" | "saved" | "suggestion" | "tagged_mature" | "hidden" | "profile_held";
+export type NotificationKind = "kiln_loaded" | "fired" | "problem" | "follow" | "saved" | "suggestion" | "tagged_mature" | "hidden" | "profile_held" | "feedback_reply";
 
 export type Notification = {
   id: string;
@@ -63,6 +63,8 @@ function describe(r: Row): Pick<Notification, "text" | "href"> {
       return { href: project, text: [{ bold: true, s: piece }, { s: " was reported and is hidden while an admin reviews it." }] };
     case "profile_held":
       return { href: "/settings", text: [{ s: "Your profile was reported. Your photo, display name and bio are hidden while an admin reviews it." }] };
+    case "feedback_reply":
+      return { href: "/feedback#my", text: [{ s: "The Mudroom team replied to your " }, { bold: true, s: "feedback" }, { s: "." }] };
     case "suggestion":
       return {
         href: r.collection_id ? `/collections/${r.collection_id}#suggestions` : "/collections",

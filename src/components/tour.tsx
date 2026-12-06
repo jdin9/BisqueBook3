@@ -24,6 +24,7 @@ const MEMBER: Step[] = [
   { path: "/firing", target: "main h1", title: "Firing", body: "Your studios' kiln loads, and your pieces waiting to be fired. Owners and managers load the kiln, keep the firing log (switches, temperatures, shut-off), note any problems, and watch each kiln's health over time." },
   { path: "/following", target: "main h1", title: "Following", body: "Follow potters whose work you like. Their new pieces show up here and on your home page." },
   { path: "/saved", target: "main h1", title: "Saved", body: "Tap the heart on any piece to save it, and sort what you save into folders." },
+  { path: "/feedback", target: "main h1", title: "Feedback and contact", body: "Tell us what you'd like the Mudroom to do, a setting you wish it had, or anything that isn't working. Our replies show up here and in your notifications." },
   { path: "/settings", target: "[data-tour=profile]", title: "Your settings", body: "Your photo and name, and the defaults that fill in when you log a firing." },
   { path: "/tutorial", title: "That's the tour!", body: "You can take it again any time from Tutorial in the menu. Happy potting." },
 ];

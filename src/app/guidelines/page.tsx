@@ -60,7 +60,7 @@ export default function Guidelines() {
       </section>
 
       <p className="border-t border-line pt-4 text-sm text-muted">
-        Questions? Ask at <a href="https://4pottery.ca" className="text-brand underline">4 Pottery</a>.
+        Questions, or something we should add? Tell us on the <Link href="/feedback" className="text-brand underline">Feedback and contact</Link> page.
       </p>
     </article>
   );

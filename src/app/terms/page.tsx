@@ -5,7 +5,7 @@ import { CONTACT_URL, LEGAL_NAME } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Terms of Service" };
 
-const Contact = () => <a href={CONTACT_URL} className="text-brand underline">contact page at 4pottery.ca</a>;
+const Contact = () => <Link href={CONTACT_URL} className="text-brand underline">Feedback and contact page</Link>;
 
 export default function Terms() {
   return (

@@ -26,6 +26,13 @@ export type ReportedThing = {
 
 const PERSON = "id, username, display_name, avatar_url";
 
+/** Feedback nobody has dealt with yet. */
+export async function openFeedbackCount(): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase.from("feedback").select("id", { count: "exact", head: true }).eq("status", "open");
+  return count ?? 0;
+}
+
 /** Everything reported and not settled yet, most reported first. */
 export async function openReports(): Promise<ReportedThing[]> {
   const supabase = await createClient();

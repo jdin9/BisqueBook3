@@ -6,7 +6,7 @@ import { isAdmin } from "@/lib/site";
 import { pendingReviewCount } from "@/lib/catalog-server";
 import { suggestionsWaiting } from "@/lib/collections";
 import { unreadCount } from "@/lib/notifications";
-import { openReportCount } from "@/lib/moderation-server";
+import { openFeedbackCount, openReportCount } from "@/lib/moderation-server";
 import { type MenuItem, PrimaryLinks, SiteMenu } from "@/components/site-menu";
 import { signOut } from "@/app/auth/actions";
 import logo from "../../public/brand/4pottery-logo.png";
@@ -14,7 +14,7 @@ import logo from "../../public/brand/4pottery-logo.png";
 export async function SiteHeader() {
   const profile = await getCurrentProfile();
   const admin = profile ? await isAdmin() : false;
-  const [pending, reported] = admin ? await Promise.all([pendingReviewCount(), openReportCount()]) : [0, 0];
+  const [pending, reported, feedback] = admin ? await Promise.all([pendingReviewCount(), openReportCount(), openFeedbackCount()]) : [0, 0, 0];
   const [waiting, unread] = profile
     ? await Promise.all([suggestionsWaiting(profile.id), unreadCount(profile.id)])
     : [{ count: 0, collectionId: null }, 0];
@@ -29,14 +29,16 @@ export async function SiteHeader() {
         { href: "/following", label: "Following" },
         { href: "/saved", label: "Saved" },
         { href: `/u/${profile.username}`, label: "Your profile" },
-        ...(admin ? [{ href: reported ? "/admin/reports" : pending ? "/admin/review" : "/admin", label: "Admin", badge: pending + reported, gold: true }] : []),
+        ...(admin ? [{ href: reported ? "/admin/reports" : feedback ? "/admin/feedback" : pending ? "/admin/review" : "/admin", label: "Admin", badge: pending + reported + feedback, gold: true }] : []),
         { href: "/tutorial", label: "Tutorial", divider: true },
+        { href: "/feedback", label: "Feedback", withFrom: true },
         { href: "/settings", label: "Settings" },
       ]
     : [
         { href: "/catalogue", label: "Catalogue", primary: true },
         { href: "/tutorial", label: "Tutorial", primary: true },
         { href: "/collections", label: "Collections", divider: true },
+        { href: "/feedback", label: "Feedback and contact", withFrom: true },
         { href: "/sign-in", label: "Sign in", divider: true },
         { href: "/sign-up", label: "Create an account" },
       ];
