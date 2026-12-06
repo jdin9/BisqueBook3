@@ -16,8 +16,14 @@ export type MenuItem = {
   gold?: boolean;
 };
 
-const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname === href.split(/[?#]/)[0] || pathname.startsWith(`${href.split(/[?#]/)[0]}/`);
+// A studio's kiln pages live under its collection but belong to Firing.
+const KILN_PAGES = /^\/collections\/[^/]+\/kilns?(\/|$)/;
+
+function isActive(pathname: string, href: string) {
+  const path = href.split(/[?#]/)[0];
+  if (KILN_PAGES.test(pathname)) return path === "/firing";
+  return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
+}
 
 /** The main links in the bar (wider screens). */
 export function PrimaryLinks({ items }: { items: MenuItem[] }) {

@@ -164,7 +164,7 @@ export async function completeProject(formData: FormData): Promise<void> {
   if (!count) redirect(`/projects/${id}`);
   const { data, error } = await supabase
     .from("projects")
-    .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString() })
+    .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString(), ready_to_fire_at: null })
     .eq("id", id)
     .select("id");
   if (error || !data?.length) redirect(`/projects/${id}?complete_error=1`);
@@ -172,6 +172,18 @@ export async function completeProject(formData: FormData): Promise<void> {
   revalidatePath("/projects");
   revalidatePath("/");
   redirect(`/projects/${id}?completed=1`);
+}
+
+/** The potter marks (or unmarks) a piece as ready for the studio to fire. */
+export async function setReadyToFire(formData: FormData): Promise<void> {
+  const id = uuid(formData, "project_id");
+  if (!id) redirect("/projects");
+  const { supabase } = await requireMember(`/projects/${id}`);
+  const on = formData.get("ready") === "1";
+  await supabase.from("projects").update({ ready_to_fire_at: on ? new Date().toISOString() : null }).eq("id", id).eq("status", "in_progress");
+  revalidatePath(`/projects/${id}`);
+  revalidatePath("/projects");
+  redirect(`/projects/${id}${on ? "?ready=1" : ""}`);
 }
 
 export async function reopenProject(formData: FormData): Promise<void> {

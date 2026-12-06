@@ -65,8 +65,10 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
     ? await Promise.all([loadCandidates(load, { q, potter, finished }), studioPeople(c.id, c.owner.id, c.editors.map((e) => e.id))])
     : [[], []];
   // Once fired, "ready" says nothing (pieces have moved on), so they're all listed together.
-  const ready = loading ? candidates.filter((p) => p.ready[load.firing_type]) : [];
-  const others = loading ? candidates.filter((p) => !p.ready[load.firing_type]) : candidates;
+  const marked = candidates.filter((p) => p.markedReady);
+  const unmarked = candidates.filter((p) => !p.markedReady);
+  const ready = loading ? unmarked.filter((p) => p.ready[load.firing_type]) : [];
+  const others = loading ? unmarked.filter((p) => !p.ready[load.firing_type]) : unmarked;
   const filterQs = new URLSearchParams({ ...(q && { q }), ...(potter && { potter }), ...(finished && { finished: "1" }) }).toString();
   const kind = load.firing_type === "bisque" ? "bisque" : "glaze";
   const problemCounts = new Map<string, number>();
@@ -255,14 +257,21 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
               <input type="hidden" name="collection_id" value={c.id} />
               <input type="hidden" name="load_id" value={load.id} />
               <input type="hidden" name="back" value={filterQs ? `?${filterQs}` : ""} />
+              {marked.length > 0 && (
+                <div className="space-y-2" data-group="marked">
+                  <h3 className="font-semibold">🔥 Marked ready to fire <span className="font-normal text-muted">{marked.length}</span></h3>
+                  <p className="text-sm text-muted">Their potters say these are ready to go in.</p>
+                  {pickGrid(marked)}
+                </div>
+              )}
               {ready.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="font-semibold">Ready for a {kind} firing <span className="font-normal text-muted">{ready.length}</span></h3>
+                <div className="space-y-2" data-group="ready">
+                  <h3 className="font-semibold">{marked.length ? "Also looks ready" : "Ready"} for a {kind} firing <span className="font-normal text-muted">{ready.length}</span></h3>
                   {pickGrid(ready)}
                 </div>
               )}
               {others.length > 0 && (
-                <details open={ready.length === 0} className="space-y-2">
+                <details open={ready.length === 0 && marked.length === 0} className="space-y-2">
                   <summary className="cursor-pointer font-semibold">{loading ? "Other pieces" : "Members' pieces"} <span className="font-normal text-muted">{others.length}</span></summary>
                   <div className="pt-2">{pickGrid(others)}</div>
                 </details>

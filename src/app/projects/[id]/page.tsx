@@ -8,9 +8,9 @@ import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
 import { firingResults, getProject, glazeList, heroPhoto, refLabel } from "@/lib/projects";
-import { completeProject, reopenProject } from "@/app/projects/actions";
+import { completeProject, reopenProject, setReadyToFire } from "@/app/projects/actions";
 import { removeFromKilnLoad } from "@/app/studios/actions";
-import { loadsForProject, problemsForProject } from "@/lib/studios";
+import { inAnyStudio, loadsForProject, problemsForProject } from "@/lib/studios";
 import { problemList } from "@/lib/kiln-problems";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
@@ -34,7 +34,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const results = firingResults(project);
   const unfired = project.steps.filter((s) => s.kind === "glaze" && s.glaze && !results.some((r) => r.layers.includes(s)));
   const owner = project.owner;
-  const [inKiln, kilnProblems] = isOwner ? await Promise.all([loadsForProject(project.id), problemsForProject(project.id)]) : [[], []];
+  const [inKiln, kilnProblems, studio] = isOwner
+    ? await Promise.all([loadsForProject(project.id), problemsForProject(project.id), inAnyStudio(project.owner.id)])
+    : [[], [], false];
+  const offerReady = isOwner && studio && project.status === "in_progress" && inKiln.length === 0;
   const studioFired = isOwner
     ? project.steps.filter((s) => s.kind === "firing" && s.firing?.kiln_load_id && s.photos.length === 0)
     : [];
@@ -85,6 +88,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {sp.complete_error && (
         <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">
           Couldn&apos;t mark it complete. Please try again.
+        </p>
+      )}
+      {sp.ready && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          🔥 Marked ready to fire. Your studio sees it at the top of the list when they load the kiln.
         </p>
       )}
       {sp.completed && (
@@ -187,6 +195,24 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
 
           {isOwner && (
             <div className="space-y-3 border-t border-line pt-4">
+              {offerReady && (
+                <form action={setReadyToFire} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-gold/15 px-3 py-2.5 text-sm" data-ready-to-fire>
+                  <input type="hidden" name="project_id" value={project.id} />
+                  {project.ready_to_fire_at ? (
+                    <>
+                      <span className="font-semibold">🔥 Ready to fire</span>
+                      <span className="text-muted">since {formatDate(new Date(project.ready_to_fire_at).toLocaleDateString("en-CA", { timeZone: "America/Toronto" }))}. Your studio sees it first when loading the kiln.</span>
+                      <SubmitButton className="text-muted underline hover:text-foreground" pendingText="…">Not ready after all</SubmitButton>
+                    </>
+                  ) : (
+                    <>
+                      <input type="hidden" name="ready" value="1" />
+                      <SubmitButton className="btn-primary px-3 py-1.5 text-sm" pendingText="…">🔥 Ready to fire</SubmitButton>
+                      <span className="text-muted">Puts it at the top of your studio&apos;s list when they load the kiln.</span>
+                    </>
+                  )}
+                </form>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Link href={`/projects/${project.id}/add/glaze`} className="btn-primary text-sm">+ Glaze layer</Link>
                 <Link href={`/projects/${project.id}/add/firing`} className="btn-primary text-sm">+ Firing</Link>

@@ -98,6 +98,8 @@ export type LoadPiece = {
   stage: string;
   /** Whether it's ready for this kind of firing (greenware for bisque; fresh glaze for glaze). */
   ready: { bisque: boolean; glaze: boolean };
+  /** When its potter marked it ready to fire (cleared once it's fired). */
+  markedReady: string | null;
   /** Another load (still being loaded) it's already in. */
   inLoad?: { id: string; name: string };
   /** Problems found when unloading (pieces in a fired load). */
@@ -111,6 +113,7 @@ type RawPiece = {
   id: string;
   title: string;
   status: "in_progress" | "complete";
+  ready_to_fire_at: string | null;
   owner: Person;
   photos: { url: string }[];
   steps: RawStep[];
@@ -140,7 +143,7 @@ function stageOf(steps: RawStep[]): Pick<LoadPiece, "stage" | "ready"> {
     : { stage: "Glaze fired", ready: { bisque: false, glaze: false } };
 }
 
-const PIECE = `id, title, status, owner:profiles!projects_owner_id_fkey(${PERSON}),
+const PIECE = `id, title, status, ready_to_fire_at, owner:profiles!projects_owner_id_fkey(${PERSON}),
   photos:step_photos!step_photos_project_id_fkey(url, created_at),
   steps:project_steps(kind, happened_on, created_at, firing:firings(firing_type))`;
 
@@ -149,6 +152,7 @@ function toPieces(rows: RawPiece[]): LoadPiece[] {
     id: r.id,
     title: r.title,
     status: r.status,
+    markedReady: r.ready_to_fire_at,
     owner: r.owner,
     photo: r.photos[0]?.url ?? null,
     ...stageOf(r.steps),
@@ -231,7 +235,11 @@ export async function loadCandidates(
       const other = inLoad.get(p.id);
       return other ? { ...p, inLoad: { id: other.id, name: other.name } } : p;
     })
-    .sort((a, b) => Number(b.ready[kind]) - Number(a.ready[kind]));
+    // Marked ready by the potter first (longest waiting first), then ready by their timeline.
+    .sort((a, b) =>
+      Number(!!b.markedReady) - Number(!!a.markedReady) ||
+      (a.markedReady && b.markedReady ? a.markedReady.localeCompare(b.markedReady) : 0) ||
+      Number(b.ready[kind]) - Number(a.ready[kind]));
 }
 
 /** Kiln loads (still being loaded) a potter's piece is in, for the project page. */
@@ -311,4 +319,14 @@ export async function firingOverview(userId: string): Promise<{ studios: FiringS
     project_id: r.project_id, title: r.project.title, load: r.load.name, studio: r.load.collections?.name ?? "your studio",
   }));
   return { studios, inKiln };
+}
+
+/** Whether someone belongs to (or runs) a studio: only then does "ready to fire" mean anything. */
+export async function inAnyStudio(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const [{ data: joined }, { count: owned }] = await Promise.all([
+    supabase.from("collection_members").select("collection:collections!inner(is_studio)").eq("user_id", userId).eq("collection.is_studio", true).limit(1),
+    supabase.from("collections").select("id", { count: "exact", head: true }).eq("owner_id", userId).eq("is_studio", true),
+  ]);
+  return (joined?.length ?? 0) > 0 || (owned ?? 0) > 0;
 }
