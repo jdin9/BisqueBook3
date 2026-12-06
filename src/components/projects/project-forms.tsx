@@ -11,7 +11,7 @@ import { CatalogPicker, type PickerItem } from "@/components/projects/catalog-pi
 import { PhotoField } from "@/components/projects/photo-field";
 import { CONES } from "@/lib/catalog";
 import {
-  AMOUNT_UNITS, ATMOSPHERES, CLAY_COLOURS, FIRING_TYPES, KILN_TYPES, METHODS, OUTCOMES, RESULT_COLOURS, RESULT_FINISHES,
+  AMOUNT_UNITS, ATMOSPHERES, FIRING_TYPES, KILN_TYPES, METHODS, OUTCOMES, RESULT_COLOURS, RESULT_FINISHES,
   TECHNIQUES, WHERE_APPLIED, coneLabel,
 } from "@/lib/project-options";
 
@@ -128,7 +128,6 @@ export type StepDefaults = {
   outcome_tags?: string[];
   result_colours?: string[];
   result_finishes?: string[];
-  clay_colours?: string[];
   photos?: { id: string; url: string }[];
 };
 
@@ -224,10 +223,7 @@ export function StepForm({
                 <legend className="field-label">Finish</legend>
                 <Chips name="result_finishes" options={RESULT_FINISHES} selected={v.many("result_finishes", saved.result_finishes)} />
               </fieldset>
-              <fieldset>
-                <legend className="field-label">Clay colour <span className="font-normal text-muted">(where it shows)</span></legend>
-                <Chips name="clay_colours" options={CLAY_COLOURS} selected={v.many("clay_colours", saved.clay_colours)} />
-              </fieldset>
+
             </div>
           )}
           <PhotoField userId={userId} existing={saved.photos} label="Photos of the result (optional)" />

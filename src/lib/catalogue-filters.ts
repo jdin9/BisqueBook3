@@ -2,9 +2,9 @@
 // the address (?cones=5&cones=6), and what the database function receives.
 // Shared by the page (server) and the filter bar (client).
 
-import { CONES } from "@/lib/catalog";
+import { CLAY_COLOURS, CONES } from "@/lib/catalog";
 import {
-  ATMOSPHERES, CLAY_COLOURS, KILN_TYPES, METHODS, OUTCOMES, RESULT_COLOURS, RESULT_FINISHES, TECHNIQUES,
+  ATMOSPHERES, KILN_TYPES, METHODS, OUTCOMES, RESULT_COLOURS, RESULT_FINISHES, TECHNIQUES,
 } from "@/lib/project-options";
 
 const CLAY_KINDS = ["stoneware", "porcelain", "earthenware", "raku", "other"] as const;
@@ -56,7 +56,7 @@ export const FILTERS: FilterDef[] = [
     hint: "Pieces with at least one glaze a potter mixed themselves." },
   { key: "clays", label: "Clay body", group: "Clay", kind: "clays" },
   { key: "clay_colours", label: "Clay colour", group: "Clay", kind: "options", options: CLAY_COLOURS,
-    hint: "The fired clay colour, as potters describe it." },
+    hint: "Pieces on any clay body of this colour, whatever the brand." },
   { key: "clay_kinds", label: "Clay type", group: "Clay", kind: "options", options: CLAY_KINDS },
   { key: "cones", label: "Cone", group: "Firing", kind: "options", options: CONES, format: (c) => `Δ${c}` },
   { key: "atmospheres", label: "Atmosphere", group: "Firing", kind: "options", options: ATMOSPHERES },

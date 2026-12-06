@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { bulkAddCatalog, importStarterCatalog, saveCatalogItem, updateInviteCode } from "@/app/admin/actions";
 import type { FormState } from "@/app/auth/actions";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
-import { CATALOG, CONES, COLOURS, FINISHES, type CatalogItem, type CatalogKind } from "@/lib/catalog";
+import { CATALOG, CLAY_COLOURS, CONES, COLOURS, FINISHES, type CatalogItem, type CatalogKind } from "@/lib/catalog";
 
 const initial: FormState = {};
 
@@ -117,7 +117,7 @@ export function CatalogItemForm({
 
       <fieldset>
         <legend className="field-label">{config.colourLabel} <span className="font-normal text-muted">(optional)</span></legend>
-        <Chips name="colours" options={COLOURS} selected={item?.colours ?? []} />
+        <Chips name="colours" options={config.hasFinishes ? COLOURS : CLAY_COLOURS} selected={item?.colours ?? []} />
       </fieldset>
 
       {item && (

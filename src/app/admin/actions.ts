@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/site";
-import { CATALOG, CONES, COLOURS, FINISHES, isCatalogKind, type CatalogKind } from "@/lib/catalog";
+import { CATALOG, CLAY_COLOURS, CONES, COLOURS, FINISHES, isCatalogKind, type CatalogKind } from "@/lib/catalog";
 import type { FormState } from "@/app/auth/actions";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -351,4 +351,19 @@ export async function mergeCatalogItem(formData: FormData): Promise<void> {
   if (error) redirect("/admin/review?merge_error=1");
   revalidatePath("/admin/review");
   redirect(`/admin/review?merged=1`);
+}
+
+// ---------------------------------------------------------------------------
+// Clay colours: tag clay bodies quickly, one tap per colour
+// ---------------------------------------------------------------------------
+
+export async function setClayColours(id: string, colours: string[]): Promise<{ colours: string[]; error?: string }> {
+  const supabase = await requireAdmin();
+  const clean = CLAY_COLOURS.filter((c) => colours.includes(c));
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { colours: clean, error: "Unknown clay body." };
+  const { data, error } = await supabase.from("clay_bodies").update({ colours: clean }).eq("id", id).select("colours").single();
+  if (error) return { colours: clean, error: "Couldn't save. Please try again." };
+  // No revalidate: the row stays put so more colours can be ticked; the
+  // "missing" list catches up on the next visit.
+  return { colours: data.colours };
 }

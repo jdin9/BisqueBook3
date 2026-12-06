@@ -21,6 +21,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </Link>
         <Link href="/admin/glazes" className="text-muted hover:text-foreground">Glazes</Link>
         <Link href="/admin/clays" className="text-muted hover:text-foreground">Clay bodies</Link>
+        <Link href="/admin/clay-colours" className="text-muted hover:text-foreground">Clay colours</Link>
       </nav>
       {children}
     </div>

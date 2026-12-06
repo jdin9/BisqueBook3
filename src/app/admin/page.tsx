@@ -7,12 +7,13 @@ import { pendingReviewCount } from "@/lib/catalog-server";
 export default async function AdminHome() {
   const supabase = await createClient();
   const count = (table: string) => supabase.from(table).select("id", { count: "exact", head: true });
-  const [glazes, clays, brands, settings, pending] = await Promise.all([
+  const [glazes, clays, brands, settings, pending, noColour] = await Promise.all([
     count("glazes"),
     count("clay_bodies"),
     count("brands"),
     supabase.from("site_settings").select("invite_code").maybeSingle(),
     pendingReviewCount(),
+    supabase.from("clay_bodies").select("id", { count: "exact", head: true }).neq("status", "rejected").eq("colours", "{}"),
   ]);
   const code = settings.data?.invite_code ?? null;
 
@@ -27,6 +28,16 @@ export default async function AdminHome() {
             <span className="block text-sm text-muted">Glazes and clay bodies members added. They show as Unverified until you check them.</span>
           </span>
           <span className="text-brand">Review →</span>
+        </Link>
+      )}
+
+      {(noColour.count ?? 0) > 0 && (
+        <Link href="/admin/clay-colours" className="card flex items-center justify-between gap-3 transition hover:border-brand">
+          <span>
+            <span className="font-display text-lg font-bold">{noColour.count} clay bodies need a colour</span>
+            <span className="block text-sm text-muted">The catalogue&apos;s &ldquo;Clay colour&rdquo; filter only finds clays you&apos;ve tagged.</span>
+          </span>
+          <span className="text-brand">Tag colours →</span>
         </Link>
       )}
 

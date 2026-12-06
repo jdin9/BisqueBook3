@@ -45,7 +45,6 @@ export default async function EditStep({ params }: PageProps<"/projects/[id]/ste
             outcome_tags: step.outcome_tags,
             result_colours: step.result_colours,
             result_finishes: step.result_finishes,
-            clay_colours: step.clay_colours,
             photos: step.photos.map((p) => ({ id: p.id, url: p.url })),
           }} />
       </div>

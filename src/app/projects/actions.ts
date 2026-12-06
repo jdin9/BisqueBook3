@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/app/auth/actions";
 import { parseFiring, type FiringRow } from "@/lib/firing-form";
 import {
-  AMOUNT_UNITS, CLAY_COLOURS, MAX_PHOTOS_PER_STEP, METHODS, OUTCOMES, PHOTO_BUCKET, RESULT_COLOURS, RESULT_FINISHES, TECHNIQUES,
+  AMOUNT_UNITS, MAX_PHOTOS_PER_STEP, METHODS, OUTCOMES, PHOTO_BUCKET, RESULT_COLOURS, RESULT_FINISHES, TECHNIQUES,
   WHERE_APPLIED,
 } from "@/lib/project-options";
 
@@ -215,7 +215,6 @@ function firingFields(formData: FormData): { firing: FiringRow; step: StepFields
       outcome_tags: isGlaze ? pickMany(formData, "outcome_tags", OUTCOMES) : [],
       result_colours: isGlaze ? pickMany(formData, "result_colours", RESULT_COLOURS) : [],
       result_finishes: isGlaze ? pickMany(formData, "result_finishes", RESULT_FINISHES) : [],
-      clay_colours: isGlaze ? pickMany(formData, "clay_colours", CLAY_COLOURS) : [],
     },
   };
 }
