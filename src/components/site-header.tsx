@@ -19,10 +19,10 @@ export async function SiteHeader() {
   const items: MenuItem[] = profile
     ? [
         { href: "/catalogue", label: "Catalogue", primary: true },
-        { href: collections, label: "Collections", primary: true, badge: waiting.count },
         { href: "/projects", label: "Projects", primary: true },
         { href: "/firing", label: "Firing", primary: true },
-        { href: "/following", label: "Following", divider: true },
+        { href: collections, label: "Collections", badge: waiting.count, divider: true },
+        { href: "/following", label: "Following" },
         { href: "/saved", label: "Saved" },
         { href: `/u/${profile.username}`, label: "Your profile" },
         ...(admin ? [{ href: pending ? "/admin/review" : "/admin", label: "Admin", badge: pending, gold: true }] : []),
@@ -31,8 +31,8 @@ export async function SiteHeader() {
       ]
     : [
         { href: "/catalogue", label: "Catalogue", primary: true },
-        { href: "/collections", label: "Collections", primary: true },
         { href: "/tutorial", label: "Tutorial", primary: true },
+        { href: "/collections", label: "Collections", divider: true },
         { href: "/sign-in", label: "Sign in", divider: true },
         { href: "/sign-up", label: "Create an account" },
       ];
