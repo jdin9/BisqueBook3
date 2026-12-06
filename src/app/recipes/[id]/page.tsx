@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/moderation/report-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -85,6 +86,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         Recipes are shared by members and aren&apos;t tested by the Mudroom. Wear a mask when handling dry
         materials, and never assume a glaze is food safe without testing it.{clay && " Test wild clay in a small firing before trusting it in a full kiln."}
       </p>
+      {!isOwner && <ReportButton kind="recipe" id={recipe.id} back={`/recipes/${recipe.id}`} signedIn={!!viewer} error={sp.report} />}
     </div>
   );
 }

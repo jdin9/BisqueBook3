@@ -71,9 +71,29 @@ export function NewProjectForm({ userId, brands, clayPicks }: { userId: string; 
       <PhotoField userId={userId} label="Photos (optional)" hint="Greenware or bisque, as it is now." />
       <DateField value={v.one("happened_on")} />
       <Notes value={v.one("notes")} placeholder="Form, size, how you made it…" />
+      <MatureField checked={v.one("mature") === "1"} />
       <FormMessage error={state.error} />
       <SubmitButton className="btn-primary w-full sm:w-auto" pendingText="Starting…">Start project</SubmitButton>
     </form>
+  );
+}
+
+/** The 18+ tag: still shared, but not with kids. */
+function MatureField({ checked, locked }: { checked: boolean; locked?: boolean }) {
+  return (
+    <label className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3" data-mature-field>
+      <input type="checkbox" name="mature" value="1" defaultChecked={checked} disabled={locked} className="mt-1 size-4" />
+      {locked && <input type="hidden" name="mature" value="1" />}
+      <span>
+        <span className="font-medium">18+: not suitable for kids</span>
+        <span className="block text-sm text-muted">
+          {locked
+            ? "Tagged 18+ after it was reported, so the tag stays on."
+            : "Nudity, adult themes or language. It's still shared, but members under 18 and visitors who aren't signed in won't see it."}{" "}
+          <Link href="/guidelines" className="underline">Guidelines</Link>
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -82,7 +102,7 @@ export function ProjectEditForm({
   brands,
   clayPicks,
 }: {
-  project: { id: string; title: string; clay: PickerItem | null };
+  project: { id: string; title: string; clay: PickerItem | null; mature: boolean; matureLocked: boolean };
   brands: Brand[];
   clayPicks: PickerItem[];
 }) {
@@ -96,6 +116,7 @@ export function ProjectEditForm({
         <input id="title" name="title" required maxLength={120} defaultValue={v.one("title", project.title)} className="field-input" />
       </div>
       <CatalogPicker type="clays" name="clay_body_id" label="Clay body" brands={brands} picks={clayPicks} initial={project.clay} />
+      <MatureField checked={state.fields ? v.one("mature") === "1" : project.mature} locked={project.matureLocked} />
       <FormMessage error={state.error} />
       <div className="flex flex-wrap gap-3">
         <SubmitButton className="btn-primary">Save</SubmitButton>

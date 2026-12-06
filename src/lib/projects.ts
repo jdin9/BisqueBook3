@@ -69,6 +69,10 @@ export type Project = {
   ready_to_fire_at: string | null;
   /** The studio it's ready for (null: marked before studios were picked, or the only one). */
   ready_to_fire_studio: string | null;
+  /** Tagged 18+ (not shown to under-18s), and by whom; hidden while reports are reviewed. */
+  mature: boolean;
+  mature_source: "owner" | "reports" | "admin" | null;
+  hidden_at: string | null;
   owner: Person;
   clay: CatalogRef | null;
   steps: Step[];
@@ -103,7 +107,7 @@ export async function getProject(id: string): Promise<Project | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("projects")
-    .select(`id, title, status, visibility, hero_photo_id, completed_at, created_at, ready_to_fire_at, ready_to_fire_studio,
+    .select(`id, title, status, visibility, hero_photo_id, completed_at, created_at, ready_to_fire_at, ready_to_fire_studio, mature, mature_source, hidden_at,
       owner:profiles!projects_owner_id_fkey(${PERSON}),
       clay:clay_bodies(${REF}),
       steps:project_steps(id, kind, happened_on, notes, created_at, method, amount, amount_unit, where_applied,

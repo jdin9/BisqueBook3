@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateProfile, type FormState } from "@/app/auth/actions";
+import { saveAgeSettings, updateProfile, type FormState } from "@/app/auth/actions";
+import type { AgeSettings } from "@/lib/age-server";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import type { Profile } from "@/lib/profile";
 import { USERNAME_HINT } from "@/lib/validation";
@@ -32,6 +33,41 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       </div>
       <FormMessage error={state.error} message={state.message} />
       <SubmitButton className="btn-primary">Save profile</SubmitButton>
+    </form>
+  );
+}
+
+/** Birthday (once) and the 18+ setting. */
+export function AgeForm({ age }: { age: AgeSettings }) {
+  const [state, action] = useActionState(saveAgeSettings, initial);
+  const birthday = age.birthDate
+    ? new Date(`${age.birthDate}T12:00:00`).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" })
+    : null;
+  return (
+    <form action={action} className="space-y-4" data-age-form>
+      {birthday ? (
+        <p className="text-sm">Birthday: <span className="font-medium">{birthday}</span> <span className="text-muted">(private)</span></p>
+      ) : (
+        <div>
+          <label htmlFor="birth_date" className="field-label">Birthday</label>
+          <input id="birth_date" name="birth_date" type="date" required autoComplete="bday" className="field-input max-w-xs" />
+          <p className="field-hint">Kept private. It&apos;s only used to keep 18+ projects away from under-18s. It can&apos;t be changed once saved.</p>
+        </div>
+      )}
+      {(age.adult || !birthday) && (
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="show_mature" value="1" defaultChecked={age.showMature} className="mt-1 size-4" />
+          <span>
+            <span className="font-medium">Show 18+ projects</span>
+            <span className="block text-sm text-muted">Projects their potters or the community tagged as not suitable for kids. Only for members 18 and over.</span>
+          </span>
+        </label>
+      )}
+      {birthday && !age.adult && (
+        <p className="text-sm text-muted">Projects tagged 18+ aren&apos;t shown to members under 18.</p>
+      )}
+      <FormMessage error={state.error} message={state.message} />
+      {(age.adult || !birthday) && <SubmitButton className="btn-primary">Save</SubmitButton>}
     </form>
   );
 }

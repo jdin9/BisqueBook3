@@ -19,7 +19,8 @@ export default async function EditProject({ params, searchParams }: PageProps<"/
       <Link href={`/projects/${project.id}`} className="text-sm text-muted hover:text-foreground">← {project.title}</Link>
       <h1 className="font-display text-3xl font-bold">Edit project</h1>
       <div className="card">
-        <ProjectEditForm project={{ id: project.id, title: project.title, clay: toPickerItem(project.clay) }}
+        <ProjectEditForm project={{ id: project.id, title: project.title, clay: toPickerItem(project.clay), mature: project.mature,
+          matureLocked: project.mature && project.mature_source !== null && project.mature_source !== "owner" }}
           brands={brands} clayPicks={clayPicks} />
       </div>
 

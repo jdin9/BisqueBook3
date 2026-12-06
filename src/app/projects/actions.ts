@@ -107,7 +107,7 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
 
   const { data: project, error } = await supabase
     .from("projects")
-    .insert({ owner_id: userId, title, clay_body_id: uuid(formData, "clay_body_id") })
+    .insert({ owner_id: userId, title, clay_body_id: uuid(formData, "clay_body_id"), mature: formData.get("mature") === "1" })
     .select("id")
     .single();
   if (error || !project) return { error: "Couldn't start the project. Please try again.", fields: echo(formData) };
@@ -131,7 +131,7 @@ export async function updateProject(_prev: FormState, formData: FormData): Promi
   if (!title) return { error: "Give your project a title.", fields: echo(formData) };
   const { data, error } = await supabase
     .from("projects")
-    .update({ title, clay_body_id: uuid(formData, "clay_body_id") })
+    .update({ title, clay_body_id: uuid(formData, "clay_body_id"), mature: formData.get("mature") === "1" })
     .eq("id", id)
     .select("id");
   if (error || !data?.length) return { error: "Couldn't save. Only the person who started a project can change it." };

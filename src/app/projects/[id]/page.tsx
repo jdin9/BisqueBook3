@@ -10,6 +10,7 @@ import { getCurrentProfile } from "@/lib/profile";
 import { firingResults, getProject, glazeList, heroPhoto, refLabel } from "@/lib/projects";
 import { completeProject, reopenProject, setReadyToFire } from "@/app/projects/actions";
 import { removeFromKilnLoad } from "@/app/studios/actions";
+import { ReportButton } from "@/components/moderation/report-button";
 import { loadsForProject, myStudios, problemsForProject } from "@/lib/studios";
 import { problemList } from "@/lib/kiln-problems";
 
@@ -106,6 +107,19 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         </p>
       )}
 
+      {isOwner && project.hidden_at && (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900" data-hidden-notice>
+          This project was reported, so it&apos;s hidden from everyone but you while an admin reviews it.{" "}
+          <Link href="/guidelines" className="underline">Community guidelines</Link>
+        </p>
+      )}
+      {isOwner && project.mature && project.mature_source === "reports" && (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          People reported this project as not suitable for kids, so it&apos;s tagged 18+: members under 18 and visitors don&apos;t see it.
+          An admin will check the tag.
+        </p>
+      )}
+
       <section className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         {hero ? (
           // eslint-disable-next-line @next/next/no-img-element -- storage URLs
@@ -119,10 +133,19 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
 
         <div className="space-y-4">
           <div className="space-y-2">
-            {!complete && (
-              <span className="inline-block rounded-full bg-gold/30 px-2.5 py-0.5 text-xs font-semibold text-brand-dark">
-                Work in progress
-              </span>
+            {(!complete || project.mature) && (
+              <div className="flex flex-wrap gap-1.5">
+                {!complete && (
+                  <span className="inline-block rounded-full bg-gold/30 px-2.5 py-0.5 text-xs font-semibold text-brand-dark">
+                    Work in progress
+                  </span>
+                )}
+                {project.mature && (
+                  <span className="inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800" title="Not shown to members under 18" data-mature-badge>
+                    18+
+                  </span>
+                )}
+              </div>
             )}
             <h1 className="font-display text-3xl font-bold sm:text-4xl">{project.title}</h1>
             <Link href={`/u/${owner.username}`} className="inline-flex items-center gap-2 text-sm hover:underline">
@@ -266,6 +289,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           <h2 className="font-display text-2xl font-bold">The log</h2>
           <Timeline steps={project.steps} projectId={project.id} canEdit={isOwner} />
         </section>
+      )}
+
+      {!isOwner && (
+        <ReportButton kind="project" id={project.id} back={`/projects/${project.id}`} signedIn={!!viewer} error={sp.report} />
       )}
 
       <p className="border-t border-line pt-4 text-xs text-muted">

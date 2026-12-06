@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Notifications" };
 
 const ICON: Record<NotificationKind, string> = {
   kiln_loaded: "🧱", fired: "🔥", problem: "⚠️", follow: "👋", saved: "♥", suggestion: "💡",
+  tagged_mature: "🔞", hidden: "🚩", profile_held: "🚩",
 };
 
 function ago(iso: string) {

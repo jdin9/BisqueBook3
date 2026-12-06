@@ -367,3 +367,31 @@ export async function setClayColours(id: string, colours: string[]): Promise<{ c
   // "missing" list catches up on the next visit.
   return { colours: data.colours };
 }
+
+// ---------------------------------------------------------------------------
+// Reports
+// ---------------------------------------------------------------------------
+
+const REPORT_ACTIONS = ["dismiss", "mature", "hide", "handled"] as const;
+
+/** Settle every open report about one thing. */
+export async function resolveReports(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const kind = String(formData.get("kind"));
+  const id = String(formData.get("id"));
+  const action = String(formData.get("action"));
+  if (!["project", "profile", "recipe", "collection"].includes(kind) || !(REPORT_ACTIONS as readonly string[]).includes(action)) {
+    redirect("/admin/reports");
+  }
+  const { error } = await supabase.rpc("resolve_reports", { p_kind: kind, p_target: id, p_action: action });
+  revalidatePath("/", "layout");
+  redirect(`/admin/reports?done=${error ? "failed" : action}`);
+}
+
+/** Delete a reported project. */
+export async function deleteReportedProject(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const { error } = await supabase.rpc("admin_delete_project", { p_project: String(formData.get("id")) });
+  revalidatePath("/", "layout");
+  redirect(`/admin/reports?done=${error ? "failed" : "deleted"}`);
+}

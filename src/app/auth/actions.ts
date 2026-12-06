@@ -11,6 +11,7 @@ import {
   normalizeUsername,
   safeNextPath,
 } from "@/lib/validation";
+import { birthdayError } from "@/lib/age";
 
 export type FormState = {
   error?: string;
@@ -58,9 +59,12 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const username = normalizeUsername(formData.get("username"));
   const displayName = text(formData, "display_name");
   const inviteCode = text(formData, "invite_code");
-  const fields = { email, username, display_name: displayName, invite_code: inviteCode };
+  const birthDate = text(formData, "birth_date");
+  const fields = { email, username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate };
 
   if (!email) return { error: "Enter your email.", fields };
+  const tooYoung = birthdayError(birthDate);
+  if (tooYoung) return { error: tooYoung, fields };
   if (password.length < 8) return { error: "Use a password of at least 8 characters.", fields };
   if (!isValidUsername(username)) return { error: `Username: ${USERNAME_HINT}`, fields };
 
@@ -81,7 +85,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     email,
     password,
     options: {
-      data: { username, display_name: displayName || null },
+      data: { username, display_name: displayName || null, birth_date: birthDate },
       emailRedirectTo: `${origin}/auth/callback?next=/`,
     },
   });
@@ -170,6 +174,29 @@ async function requireUserId() {
   return { supabase, userId };
 }
 
+const UNDER_REVIEW =
+  "Your profile was reported and is being reviewed, so your photo, display name and bio can't be changed until an admin has looked at it.";
+
+/** Birthday (once, if it wasn't given at sign-up) and whether to show 18+ projects. */
+export async function saveAgeSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+  const { supabase, userId } = await requireUserId();
+  const showMature = formData.get("show_mature") === "1";
+  const { data: current } = await supabase.from("member_ages").select("birth_date").eq("user_id", userId).maybeSingle();
+  if (!current) {
+    const birthDate = text(formData, "birth_date");
+    const problem = birthdayError(birthDate);
+    if (problem) return { error: problem };
+    const { error } = await supabase.from("member_ages").insert({ user_id: userId, birth_date: birthDate, show_mature: showMature });
+    if (error) return { error: "Couldn't save. Please try again." };
+  } else {
+    const { error } = await supabase.from("member_ages").update({ show_mature: showMature }).eq("user_id", userId);
+    if (error) return { error: "Couldn't save. Please try again." };
+  }
+  revalidatePath("/", "layout");
+  return { message: "Saved." };
+}
+
 /** First-time setup after a Google/Apple sign-up: choose a username. */
 export async function completeWelcome(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!isSupabaseConfigured) return NOT_CONFIGURED;
@@ -177,12 +204,20 @@ export async function completeWelcome(_prev: FormState, formData: FormData): Pro
   const username = normalizeUsername(formData.get("username"));
   const displayName = text(formData, "display_name");
   const inviteCode = text(formData, "invite_code");
-  const fields = { username, display_name: displayName, invite_code: inviteCode };
+  const birthDate = text(formData, "birth_date");
+  const askAge = formData.get("ask_age") === "1";
+  const fields = { username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate };
   if (!isValidUsername(username)) return { error: `Username: ${USERNAME_HINT}`, fields };
+  const tooYoung = askAge ? birthdayError(birthDate) : null;
+  if (tooYoung) return { error: tooYoung, fields };
 
   const { supabase, userId } = await requireUserId();
   if (!(await inviteCodeOk(supabase, inviteCode))) {
     return { error: "That invite code isn't right. Ask the studio for the current one.", fields };
+  }
+  if (askAge) {
+    const { error: ageError } = await supabase.from("member_ages").insert({ user_id: userId, birth_date: birthDate });
+    if (ageError && ageError.code !== "23505") return { error: "Couldn't save your birthday. Please try again.", fields };
   }
   const { error } = await supabase
     .from("profiles")
@@ -216,6 +251,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   if (error) {
     if (error.code === "23505") return { error: `The username "${username}" is taken.` };
+    if (error.message.includes("profile_under_review")) return { error: UNDER_REVIEW };
     return { error: "Couldn't save. Please try again." };
   }
 
@@ -239,7 +275,7 @@ export async function saveAvatarUrl(avatarUrl: string | null): Promise<FormState
     .from("profiles")
     .update({ avatar_url: avatarUrl })
     .eq("id", userId);
-  if (error) return { error: "Couldn't save your photo." };
+  if (error) return { error: error.message.includes("profile_under_review") ? UNDER_REVIEW : "Couldn't save your photo." };
 
   revalidatePath("/", "layout");
   return { message: "Photo updated." };

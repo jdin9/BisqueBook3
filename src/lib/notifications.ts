@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Person } from "@/lib/collections";
 
-export type NotificationKind = "kiln_loaded" | "fired" | "problem" | "follow" | "saved" | "suggestion";
+export type NotificationKind = "kiln_loaded" | "fired" | "problem" | "follow" | "saved" | "suggestion" | "tagged_mature" | "hidden" | "profile_held";
 
 export type Notification = {
   id: string;
@@ -57,6 +57,12 @@ function describe(r: Row): Pick<Notification, "text" | "href"> {
       return { href: r.actor ? `/u/${r.actor.username}` : "/following", text: [{ bold: true, s: who }, { s: " followed you." }] };
     case "saved":
       return { href: project, text: [{ bold: true, s: who }, { s: " saved " }, { bold: true, s: piece }, { s: "." }] };
+    case "tagged_mature":
+      return { href: project, text: [{ bold: true, s: piece }, { s: " was reported as not suitable for kids, so it's now tagged 18+. Members under 18 won't see it." }] };
+    case "hidden":
+      return { href: project, text: [{ bold: true, s: piece }, { s: " was reported and is hidden while an admin reviews it." }] };
+    case "profile_held":
+      return { href: "/settings", text: [{ s: "Your profile was reported. Your photo, display name and bio are hidden while an admin reviews it." }] };
     case "suggestion":
       return {
         href: r.collection_id ? `/collections/${r.collection_id}#suggestions` : "/collections",

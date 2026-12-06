@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import { siteIsPrivate } from "@/lib/site";
 import { Assistant, Merriweather_Sans } from "next/font/google";
@@ -61,7 +62,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </a>
             , Toronto.
           </p>
-          <p className="text-xs">We never certify any glaze combination as food safe.</p>
+          <p className="text-xs">
+            We never certify any glaze combination as food safe. ·{" "}
+            <Link href="/guidelines" className="underline hover:text-foreground">Community guidelines</Link>
+          </p>
         </footer>
       </body>
     </html>

@@ -5,7 +5,8 @@ import { getCurrentProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
 import { AvatarUpload } from "@/components/avatar-upload";
-import { ProfileForm } from "@/components/settings-forms";
+import { AgeForm, ProfileForm } from "@/components/settings-forms";
+import { ageSettings } from "@/lib/age-server";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -18,6 +19,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const email = typeof claims?.claims?.email === "string" ? claims.claims.email : null;
+  const [age, { data: held }] = await Promise.all([
+    ageSettings(profile.id),
+    supabase.from("profile_holds").select("held_at").eq("user_id", profile.id).maybeSingle(),
+  ]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -30,11 +35,22 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       {saved === "password" && <FormMessage message="Password updated." />}
 
+      {held && (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          Your profile was reported, so your photo, display name and bio are hidden while an admin reviews it. You can&apos;t change them until then.
+        </p>
+      )}
+
       <section className="card space-y-5">
         <h2 className="text-lg font-semibold" data-tour="profile">Profile</h2>
         <AvatarUpload userId={profile.id} url={profile.avatar_url}
           name={profile.display_name ?? profile.username} />
         <ProfileForm profile={profile} />
+      </section>
+
+      <section className="card space-y-4" id="age">
+        <h2 className="text-lg font-semibold">Age and 18+ projects</h2>
+        <AgeForm age={age} />
       </section>
 
       <section className="card space-y-4">

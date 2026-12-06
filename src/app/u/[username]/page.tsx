@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/moderation/report-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -128,6 +129,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           </div>
         )
       )}
+
+      {!isMe && <ReportButton kind="profile" id={profile.id} back={`/u/${profile.username}`} signedIn={!!viewer} error={sp.report} />}
     </div>
   );
 }

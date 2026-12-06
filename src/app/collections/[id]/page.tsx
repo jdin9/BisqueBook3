@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/moderation/report-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -247,6 +248,8 @@ export default async function CollectionPage({ params, searchParams }: PageProps
           </ul>
         )}
       </section>}
+
+      {!isOwner && <ReportButton kind="collection" id={c.id} back={`/collections/${c.id}`} signedIn={!!profile} error={sp.report} />}
     </div>
   );
 }

@@ -15,6 +15,17 @@ import { USERNAME_HINT } from "@/lib/validation";
 
 const initial: FormState = {};
 
+function BirthdayField({ defaultValue }: { defaultValue?: string }) {
+  return (
+    <div>
+      <label htmlFor="birth_date" className="field-label">Birthday</label>
+      <input id="birth_date" name="birth_date" type="date" required autoComplete="bday" max={new Date().toISOString().slice(0, 10)}
+        defaultValue={defaultValue} className="field-input" />
+      <p className="field-hint">You need to be 13 or older. Kept private: it&apos;s only used to keep 18+ projects away from under-18s.</p>
+    </div>
+  );
+}
+
 function InviteField({ defaultValue }: { defaultValue?: string }) {
   return (
     <div>
@@ -61,8 +72,12 @@ export function SignUpForm({ inviteRequired = false }: { inviteRequired?: boolea
         <input id="display_name" name="display_name" autoComplete="name" maxLength={60}
           defaultValue={state.fields?.display_name} className="field-input" />
       </div>
+      <BirthdayField defaultValue={state.fields?.birth_date} />
       <FormMessage error={state.error} />
       <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
+      <p className="text-center text-xs text-muted">
+        By joining you agree to the <Link href="/guidelines" className="underline">community guidelines</Link>.
+      </p>
     </form>
   );
 }
@@ -132,10 +147,12 @@ export function WelcomeForm({
   next,
   suggestedName,
   inviteRequired = false,
+  askAge = false,
 }: {
   next: string;
   suggestedName: string | null;
   inviteRequired?: boolean;
+  askAge?: boolean;
 }) {
   const [state, action] = useActionState(completeWelcome, initial);
 
@@ -157,8 +174,17 @@ export function WelcomeForm({
         <input id="display_name" name="display_name" maxLength={60}
           defaultValue={state.fields?.display_name ?? suggestedName ?? ""} className="field-input" />
       </div>
+      {askAge && (
+        <>
+          <input type="hidden" name="ask_age" value="1" />
+          <BirthdayField defaultValue={state.fields?.birth_date} />
+        </>
+      )}
       <FormMessage error={state.error} />
       <SubmitButton>Continue</SubmitButton>
+      <p className="text-center text-xs text-muted">
+        By joining you agree to the <Link href="/guidelines" className="underline">community guidelines</Link>.
+      </p>
     </form>
   );
 }
