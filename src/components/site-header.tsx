@@ -42,8 +42,8 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 whitespace-nowrap px-2 py-2.5 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-3 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="The Mudroom home">
           <Image src={logo} alt="4 Pottery" priority className="h-7 w-auto shrink-0 min-[380px]:h-8 sm:h-10" />
-          <span className={`hidden h-7 w-px bg-white/30 sm:block md:hidden lg:block`} aria-hidden />
-          <span className={`hidden font-display text-xl font-bold tracking-tight sm:inline md:hidden lg:inline`}>
+          <span className="hidden h-7 w-px bg-white/30 min-[380px]:block md:hidden lg:block" aria-hidden />
+          <span className="font-display text-base font-bold tracking-tight min-[380px]:text-lg sm:text-xl md:hidden lg:inline">
             The Mudroom
           </span>
         </Link>
