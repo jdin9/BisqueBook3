@@ -41,7 +41,7 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - After a glaze firing: outcome tags (looks great, ran, crawled…)
 - Glaze and clay pickers search the catalog as you type ("pc 20", "amaco blue rutile") and show your collections and recently used items first
 - Photos are resized and stripped of location data in the browser; unfired glaze photos are labelled "before firing"
-- Projects are public from the start, labelled "Work in progress" until marked complete. A project's main photo is always its last photo added (usually from the latest firing); projects show on the profile and home page
+- Projects are public from the start, labelled "Work in progress" until the potter taps "Mark complete" on the project (it needs a photo; nothing else changes). A project's main photo is always its last photo added (usually from the latest firing); projects show on the profile and home page
 - "Can't find it?" in the glaze and clay pickers: members add a missing item (usable straight away, marked Unverified) or, for glazes, their own recipe. Admins approve, edit or merge new items under Admin → Review; merging moves projects and collections to the existing item
 - Collection owners and editors also get "Can't find it?" on the collection's add page (glazes and clay bodies): the new item goes into the catalog as Unverified and straight onto the shelf
 - Members suggest glazes or clay bodies for a collection they've joined (/collections/[id]/suggest), including ones they add with "Can't find it?"; owners and editors see Suggestions on the collection page (and a count on the header's Collections link) and add or dismiss them

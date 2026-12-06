@@ -17,8 +17,8 @@ const STEPS = [
     body: "Bisque or glaze, the cone, the atmosphere, and how it came out: great, ran, crawled or crazed. Add more glaze and fire again as many times as you like.",
   },
   {
-    title: "Share it in the Mudroom",
-    body: "When you mark a piece complete, it joins the gallery with its full story, so others can learn from it.",
+    title: "Shared as you go",
+    body: "Every piece is in the Mudroom from the start, so others can follow along. Each glaze firing joins the gallery with its full story, and you mark the piece complete when it's done.",
   },
   {
     title: "Find what you can make",

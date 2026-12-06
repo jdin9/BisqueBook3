@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import type { FormState } from "@/app/auth/actions";
-import { completeProject, createProject, saveStep, updateProject } from "@/app/projects/actions";
+import { createProject, saveStep, updateProject } from "@/app/projects/actions";
 import { saveFiringPreset } from "@/app/collections/actions";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Chips } from "@/components/chips";
@@ -256,33 +256,6 @@ export function StepForm({
           {isEdit ? "Save changes" : kind === "glaze" ? "Add glaze layer" : kind === "firing" ? "Add firing" : "Add note"}
         </SubmitButton>
         <Link href={`/projects/${projectId}`} className="btn-secondary">Cancel</Link>
-      </div>
-    </form>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Complete
-// ---------------------------------------------------------------------------
-
-export function CompleteForm({ projectId, photo }: { projectId: string; photo: { url: string; caption: string } }) {
-  const [state, action] = useActionState(completeProject, initial);
-  return (
-    <form action={action} className="space-y-6">
-      <input type="hidden" name="project_id" value={projectId} />
-      <div>
-        <p className="field-label">Main photo</p>
-        <p className="field-hint mb-3 mt-0">
-          Your last photo added is the one people see first. If you add more later, for example after a reglaze, the newest one takes its place.
-        </p>
-        {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
-        <img src={photo.url} alt="" className="aspect-square w-full max-w-xs rounded-xl object-cover" />
-        <span className="mt-1 block text-xs text-muted">{photo.caption}</span>
-      </div>
-      <FormMessage error={state.error} />
-      <div className="flex flex-wrap gap-3">
-        <SubmitButton className="btn-primary" pendingText="Publishing…">Mark complete and share</SubmitButton>
-        <Link href={`/projects/${projectId}`} className="btn-secondary">Not yet</Link>
       </div>
     </form>
   );

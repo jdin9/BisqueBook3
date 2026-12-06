@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
 import { firingResults, getProject, glazeList, heroPhoto, refLabel } from "@/lib/projects";
-import { reopenProject } from "@/app/projects/actions";
+import { completeProject, reopenProject } from "@/app/projects/actions";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
   const p = await getProject((await params).id);
@@ -41,9 +41,14 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           Project started. Add glaze layers and firings as they happen. Others can follow along: it shows as a work in progress until you mark it complete.
         </p>
       )}
+      {sp.complete_error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">
+          Couldn&apos;t mark it complete. Please try again.
+        </p>
+      )}
       {sp.completed && (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          🎉 It&apos;s complete. It now shows as finished on your profile.
+          🎉 Marked complete. It no longer shows as a work in progress.
         </p>
       )}
 
@@ -148,9 +153,14 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                 {!complete ? (
-                  <Link href={`/projects/${project.id}/complete`} className="font-semibold text-brand hover:underline">
-                    ✓ Mark complete
-                  </Link>
+                  hero ? (
+                    <form action={completeProject}>
+                      <input type="hidden" name="project_id" value={project.id} />
+                      <SubmitButton className="font-semibold text-brand hover:underline" pendingText="Marking complete…">✓ Mark complete</SubmitButton>
+                    </form>
+                  ) : (
+                    <span className="text-muted">Add a photo to mark it complete</span>
+                  )
                 ) : (
                   <>
                     <form action={reopenProject}>

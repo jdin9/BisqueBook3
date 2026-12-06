@@ -155,18 +155,19 @@ export async function deleteProject(formData: FormData): Promise<void> {
   redirect("/projects?deleted=1");
 }
 
-export async function completeProject(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Marks a project finished (it's already shared; this only drops "Work in progress"). Needs a photo. */
+export async function completeProject(formData: FormData): Promise<void> {
   const id = uuid(formData, "project_id");
-  if (!id) return { error: "Unknown project." };
-  const { supabase } = await requireMember(`/projects/${id}/complete`);
+  if (!id) redirect("/projects");
+  const { supabase } = await requireMember(`/projects/${id}`);
   const { count } = await supabase.from("step_photos").select("id", { count: "exact", head: true }).eq("project_id", id);
-  if (!count) return { error: "Add a photo of the finished piece first." };
+  if (!count) redirect(`/projects/${id}`);
   const { data, error } = await supabase
     .from("projects")
     .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString() })
     .eq("id", id)
     .select("id");
-  if (error || !data?.length) return { error: "Couldn't mark it complete. Please try again." };
+  if (error || !data?.length) redirect(`/projects/${id}?complete_error=1`);
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");
   revalidatePath("/");
