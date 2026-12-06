@@ -114,6 +114,7 @@ type RawPiece = {
   title: string;
   status: "in_progress" | "complete";
   ready_to_fire_at: string | null;
+  ready_to_fire_studio: string | null;
   owner: Person;
   photos: { url: string }[];
   steps: RawStep[];
@@ -143,16 +144,17 @@ function stageOf(steps: RawStep[]): Pick<LoadPiece, "stage" | "ready"> {
     : { stage: "Glaze fired", ready: { bisque: false, glaze: false } };
 }
 
-const PIECE = `id, title, status, ready_to_fire_at, owner:profiles!projects_owner_id_fkey(${PERSON}),
+const PIECE = `id, title, status, ready_to_fire_at, ready_to_fire_studio, owner:profiles!projects_owner_id_fkey(${PERSON}),
   photos:step_photos!step_photos_project_id_fkey(url, created_at),
   steps:project_steps(kind, happened_on, created_at, firing:firings(firing_type))`;
 
-function toPieces(rows: RawPiece[]): LoadPiece[] {
+/** `studio`: only marks for this studio count (or marks with no studio, from before there was a choice). */
+function toPieces(rows: RawPiece[], studio?: string): LoadPiece[] {
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
     status: r.status,
-    markedReady: r.ready_to_fire_at,
+    markedReady: !studio || !r.ready_to_fire_studio || r.ready_to_fire_studio === studio ? r.ready_to_fire_at : null,
     owner: r.owner,
     photo: r.photos[0]?.url ?? null,
     ...stageOf(r.steps),
@@ -229,7 +231,7 @@ export async function loadCandidates(
     ((taken ?? []) as unknown as { project_id: string; load: { id: string; name: string } }[]).map((t) => [t.project_id, t.load]),
   );
   const kind = load.firing_type;
-  return toPieces((data ?? []) as unknown as RawPiece[])
+  return toPieces((data ?? []) as unknown as RawPiece[], load.collection_id)
     .filter((p) => !already.has(p.id))
     .map((p) => {
       const other = inLoad.get(p.id);
@@ -321,12 +323,16 @@ export async function firingOverview(userId: string): Promise<{ studios: FiringS
   return { studios, inKiln };
 }
 
-/** Whether someone belongs to (or runs) a studio: only then does "ready to fire" mean anything. */
-export async function inAnyStudio(userId: string): Promise<boolean> {
+/** The studios someone belongs to (or runs), by name: "ready to fire" is for one of them. */
+export async function myStudios(userId: string): Promise<{ id: string; name: string }[]> {
   const supabase = await createClient();
-  const [{ data: joined }, { count: owned }] = await Promise.all([
-    supabase.from("collection_members").select("collection:collections!inner(is_studio)").eq("user_id", userId).eq("collection.is_studio", true).limit(1),
-    supabase.from("collections").select("id", { count: "exact", head: true }).eq("owner_id", userId).eq("is_studio", true),
+  const [{ data: joined }, { data: owned }] = await Promise.all([
+    supabase.from("collection_members").select("collection:collections!inner(id, name, is_studio)").eq("user_id", userId).eq("collection.is_studio", true).limit(100),
+    supabase.from("collections").select("id, name").eq("owner_id", userId).eq("is_studio", true).limit(100),
   ]);
-  return (joined?.length ?? 0) > 0 || (owned ?? 0) > 0;
+  const all = [
+    ...((joined ?? []) as unknown as { collection: { id: string; name: string } }[]).map((j) => j.collection),
+    ...((owned ?? []) as { id: string; name: string }[]),
+  ];
+  return [...new Map(all.map((s) => [s.id, { id: s.id, name: s.name }])).values()].sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CLAY_COLOURS } from "@/lib/catalog";
 import type { FormState } from "@/app/auth/actions";
 import { parseFiring, type FiringRow } from "@/lib/firing-form";
+import { myStudios } from "@/lib/studios";
 import {
   AMOUNT_UNITS, MAX_PHOTOS_PER_STEP, METHODS, OUTCOMES, PHOTO_BUCKET, RESULT_COLOURS, RESULT_FINISHES, TECHNIQUES,
   WHERE_APPLIED,
@@ -164,7 +165,7 @@ export async function completeProject(formData: FormData): Promise<void> {
   if (!count) redirect(`/projects/${id}`);
   const { data, error } = await supabase
     .from("projects")
-    .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString(), ready_to_fire_at: null })
+    .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString(), ready_to_fire_at: null, ready_to_fire_studio: null })
     .eq("id", id)
     .select("id");
   if (error || !data?.length) redirect(`/projects/${id}?complete_error=1`);
@@ -178,9 +179,20 @@ export async function completeProject(formData: FormData): Promise<void> {
 export async function setReadyToFire(formData: FormData): Promise<void> {
   const id = uuid(formData, "project_id");
   if (!id) redirect("/projects");
-  const { supabase } = await requireMember(`/projects/${id}`);
+  const { supabase, userId } = await requireMember(`/projects/${id}`);
   const on = formData.get("ready") === "1";
-  await supabase.from("projects").update({ ready_to_fire_at: on ? new Date().toISOString() : null }).eq("id", id).eq("status", "in_progress");
+  let studio: string | null = null;
+  if (on) {
+    // Which studio it's for: the one picked, which must be one of theirs; with only one, that one.
+    const studios = await myStudios(userId);
+    const picked = uuid(formData, "studio_id");
+    const match = studios.find((s) => s.id === picked) ?? (studios.length === 1 ? studios[0] : undefined);
+    if (!match) redirect(`/projects/${id}?ready=pick#ready-to-fire`);
+    studio = match.id;
+  }
+  await supabase.from("projects")
+    .update({ ready_to_fire_at: on ? new Date().toISOString() : null, ready_to_fire_studio: studio })
+    .eq("id", id).eq("status", "in_progress");
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");
   redirect(`/projects/${id}${on ? "?ready=1" : ""}`);
