@@ -10,7 +10,8 @@ import { getCurrentProfile } from "@/lib/profile";
 import { firingResults, getProject, glazeList, heroPhoto, refLabel } from "@/lib/projects";
 import { completeProject, reopenProject } from "@/app/projects/actions";
 import { removeFromKilnLoad } from "@/app/studios/actions";
-import { loadsForProject } from "@/lib/studios";
+import { loadsForProject, problemsForProject } from "@/lib/studios";
+import { problemList } from "@/lib/kiln-problems";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
   const p = await getProject((await params).id);
@@ -33,7 +34,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const results = firingResults(project);
   const unfired = project.steps.filter((s) => s.kind === "glaze" && s.glaze && !results.some((r) => r.layers.includes(s)));
   const owner = project.owner;
-  const inKiln = isOwner ? await loadsForProject(project.id) : [];
+  const [inKiln, kilnProblems] = isOwner ? await Promise.all([loadsForProject(project.id), problemsForProject(project.id)]) : [[], []];
   const studioFired = isOwner
     ? project.steps.filter((s) => s.kind === "firing" && s.firing?.kiln_load_id && s.photos.length === 0)
     : [];
@@ -56,6 +57,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             <input type="hidden" name="next" value={`/projects/${project.id}`} />
             <SubmitButton className="font-semibold text-brand-dark underline" pendingText="…">Take it out</SubmitButton>
           </form>
+        </div>
+      ))}
+      {kilnProblems.map((k, i) => (
+        <div key={i} role="status" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800" data-kiln-problem>
+          <strong>{k.studio}</strong> noted a problem from the {k.load} firing{k.fired_on ? ` (${formatDate(k.fired_on)})` : ""}:{" "}
+          {problemList(k.problems).join(", ").toLowerCase() || "see note"}.
+          {k.note && <span className="block">&ldquo;{k.note}&rdquo;</span>}
         </div>
       ))}
       {studioFired.map((s) => (

@@ -197,3 +197,20 @@ export async function deleteKilnLoad(formData: FormData): Promise<void> {
   await supabase.from("kiln_loads").delete().eq("id", lid).eq("collection_id", cid);
   redirect(`/collections/${cid}/kiln?deleted=1`);
 }
+
+/** Owner and managers: what went wrong with a piece in a fired load (empty clears it). */
+export async function reportProblems(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const lid = id(formData, "load_id");
+  const pid = id(formData, "project_id");
+  const { supabase } = await requireMember(`/collections/${cid}/kiln/${lid}`);
+  const { error } = await supabase.rpc("set_kiln_load_problems", {
+    p_load: lid,
+    p_project: pid,
+    p_problems: formData.getAll("problem").map(String).slice(0, 10),
+    p_note: String(formData.get("problem_note") ?? "").slice(0, 300),
+  });
+  revalidatePath(`/collections/${cid}/kiln/${lid}`);
+  revalidatePath(`/projects/${pid}`);
+  redirect(`/collections/${cid}/kiln/${lid}?${error ? "problem_error=1" : "reported=1"}#piece-${pid}`);
+}

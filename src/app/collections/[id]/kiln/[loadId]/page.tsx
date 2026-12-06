@@ -5,7 +5,8 @@ import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, getCollection, presetSummary } from "@/lib/collections";
 import { getKilnLoad, loadCandidates, studioPeople, type LoadPiece } from "@/lib/studios";
 import { formatDate } from "@/components/projects/timeline";
-import { addToKilnLoad, deleteKilnLoad, fireKilnLoad, removeFromKilnLoad } from "@/app/studios/actions";
+import { addToKilnLoad, deleteKilnLoad, fireKilnLoad, removeFromKilnLoad, reportProblems } from "@/app/studios/actions";
+import { KILN_PROBLEMS, problemList } from "@/lib/kiln-problems";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/form-bits";
 import { CONE_RESULTS, EVENT_LABELS, firingLog, formatDuration, formatTime, studioKilns } from "@/lib/kilns";
@@ -66,6 +67,9 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
   const filterQs = new URLSearchParams({ ...(q && { q }), ...(potter && { potter }), ...(finished && { finished: "1" }) }).toString();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
   const kind = load.firing_type === "bisque" ? "bisque" : "glaze";
+  const problemCounts = new Map<string, number>();
+  for (const p of load.items) for (const x of problemList(p.problems ?? [])) problemCounts.set(x, (problemCounts.get(x) ?? 0) + 1);
+  const problemSummary = [...problemCounts].map(([x, n]) => `${x.toLowerCase()} (${n})`).join(", ");
 
   const pickGrid = (list: LoadPiece[]) => (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -129,12 +133,19 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
         <>
       <section className="space-y-3">
         <h2 className="font-display text-xl font-bold">In this load <span className="text-base font-normal text-muted">{load.items.length}</span></h2>
+        {sp.reported && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Saved. The potter sees it on their piece.</p>}
+        {sp.problem_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t save that. Please try again.</p>}
+        {!loading && (problemSummary ? (
+          <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800" data-problem-summary>Problems: {problemSummary}</p>
+        ) : (
+          <p className="text-sm text-muted">Anything go wrong? Tap &ldquo;Report a problem&rdquo; under a piece: glaze ran, stuck to a shelf or cookie, and so on.</p>
+        ))}
         {load.items.length === 0 ? (
           <p className="card text-sm text-muted">Nothing in it yet. Pick pieces below as they go into the kiln.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4" id="in-load">
             {load.items.map((p) => (
-              <li key={p.id} data-in-load={p.title}>
+              <li key={p.id} id={`piece-${p.id}`} data-in-load={p.title} className="scroll-mt-24">
                 <Link href={`/projects/${p.id}`} className="block hover:opacity-90"><Thumb p={p} /></Link>
                 <Caption p={p} />
                 {loading && (
@@ -144,6 +155,35 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
                     <input type="hidden" name="next" value={`${here}${filterQs ? `?${filterQs}` : ""}`} />
                     <SubmitButton className="text-xs text-muted hover:text-red-700" pendingText="…">Take out</SubmitButton>
                   </form>
+                )}
+                {!loading && (p.problems?.length || p.problem_note) ? (
+                  <div className="mt-1 space-y-0.5" data-problems>
+                    {problemList(p.problems ?? []).map((x) => (
+                      <span key={x} className="mr-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">{x}</span>
+                    ))}
+                    {p.problem_note && <p className="text-xs text-muted">{p.problem_note}</p>}
+                  </div>
+                ) : null}
+                {!loading && (
+                  <details key={`${(p.problems ?? []).join()}|${p.problem_note ?? ""}`} className="mt-1 text-sm">
+                    <summary className="cursor-pointer text-xs font-semibold text-brand">
+                      {p.problems?.length || p.problem_note ? "Change problems" : "Report a problem"}
+                    </summary>
+                    <form action={reportProblems} className="mt-2 space-y-1.5 rounded-xl border border-line bg-surface p-3" aria-label={`Problems with ${p.title}`}>
+                      <input type="hidden" name="collection_id" value={c.id} />
+                      <input type="hidden" name="load_id" value={load.id} />
+                      <input type="hidden" name="project_id" value={p.id} />
+                      {Object.entries(KILN_PROBLEMS).map(([k, label]) => (
+                        <label key={k} className="flex items-center gap-2 text-xs">
+                          <input type="checkbox" name="problem" value={k} defaultChecked={p.problems?.includes(k)} className="size-4 accent-[var(--color-brand)]" />
+                          {label}
+                        </label>
+                      ))}
+                      <input name="problem_note" maxLength={300} defaultValue={p.problem_note ?? ""} aria-label="What happened"
+                        placeholder="What happened (optional)" className="field-input px-2 py-1 text-xs" />
+                      <SubmitButton className="btn-secondary px-3 py-1 text-xs" pendingText="Saving…">Save</SubmitButton>
+                    </form>
+                  </details>
                 )}
               </li>
             ))}
@@ -263,6 +303,11 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
               <div><dt className="text-muted">{log.shutoff ? "Firing time" : "So far"}</dt><dd className="font-semibold">{log.minutes !== null ? formatDuration(log.minutes) : "–"}</dd></div>
               <div><dt className="text-muted">Highest reading</dt><dd className="font-semibold">{log.peak ? `${log.peak.temperature}°${log.peak.unit === "celsius" ? "C" : "F"}` : "–"}</dd></div>
             </dl>
+            {problemSummary && (
+              <p className="text-sm text-red-800">
+                Problems found: {problemSummary}. <Link href={here} className="font-semibold underline">See the pieces</Link>
+              </p>
+            )}
           </section>
 
           <section className="card space-y-3">

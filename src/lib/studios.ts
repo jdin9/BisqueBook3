@@ -90,6 +90,9 @@ export type LoadPiece = {
   ready: { bisque: boolean; glaze: boolean };
   /** Another load (still being loaded) it's already in. */
   inLoad?: { id: string; name: string };
+  /** Problems found when unloading (pieces in a fired load). */
+  problems?: string[];
+  problem_note?: string | null;
 };
 
 type RawStep = { kind: string; happened_on: string; created_at: string; firing: { firing_type: string } | null };
@@ -148,7 +151,7 @@ export async function getKilnLoad(id: string): Promise<(KilnLoad & { items: Load
   if (!load) return null;
   const { data: items } = await supabase
     .from("kiln_load_items")
-    .select("project_id, added_at")
+    .select("project_id, added_at, problems, problem_note")
     .eq("load_id", id)
     .order("added_at", { ascending: false });
   const ids = (items ?? []).map((i) => i.project_id);
@@ -161,7 +164,8 @@ export async function getKilnLoad(id: string): Promise<(KilnLoad & { items: Load
       .order("created_at", { referencedTable: "photos", ascending: false })
       .limit(1, { referencedTable: "photos" });
     const byId = new Map(toPieces((data ?? []) as unknown as RawPiece[]).map((p) => [p.id, p]));
-    pieces = ids.flatMap((pid) => byId.get(pid) ?? []);
+    const extra = new Map((items ?? []).map((i) => [i.project_id, { problems: i.problems as string[], problem_note: i.problem_note as string | null }]));
+    pieces = ids.flatMap((pid) => (byId.has(pid) ? [{ ...byId.get(pid)!, ...extra.get(pid) }] : []));
   }
   return { ...(load as Omit<KilnLoad, "pieces">), pieces: pieces.length, items: pieces };
 }
@@ -230,4 +234,18 @@ export async function loadsForProject(projectId: string): Promise<{ id: string; 
     collection_id: load.collection_id,
     studio: load.collections?.name ?? "your studio",
   }));
+}
+
+/** Problems a studio reported for a potter's piece, for its project page. */
+export async function problemsForProject(projectId: string): Promise<{ load: string; studio: string; fired_on: string | null; problems: string[]; note: string | null }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("kiln_load_items")
+    .select("problems, problem_note, load:kiln_loads!inner(name, fired_on, status, collections(name))")
+    .eq("project_id", projectId)
+    .eq("load.status", "fired");
+  type Row = { problems: string[]; problem_note: string | null; load: { name: string; fired_on: string | null; collections: { name: string } | null } };
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => r.problems.length || r.problem_note)
+    .map((r) => ({ load: r.load.name, studio: r.load.collections?.name ?? "your studio", fired_on: r.load.fired_on, problems: r.problems, note: r.problem_note }));
 }
