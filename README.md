@@ -48,7 +48,9 @@ The product spec lives in the "The Mudroom — V1 Product Spec" doc.
 - Custom recipes, for glazes and for clay (stained clay bodies, wild clay), live in the catalog under the "Custom recipe" brand (line "by @username"), with optional ingredients or notes; each has a page at /recipes/[id], and members manage theirs under My recipes
 - Reglazes: each glaze firing is its own result, made of every glaze layer logged before it. Blue Rutile + Iron Lustre fired, then Sangria added and fired again, gives two results, and both count (the `firing_results` view)
 - Studio firings: a collection's owner and editors save its standard firings (e.g. "Studio bisque, cone 04", "Glaze, cone 6"); members of the collection pick one when logging a firing and the cone, atmosphere, kiln and schedule fill in
-- Firings are their own records, ready for studio kiln loads later; a catalog item used in a project can't be deleted, only discontinued
+- Studios: a collection's owner can make it a studio (Settings → Studio). Studios are joined only with an invite link or 8-letter code (/join/CODE, or "Have a studio code?" on Collections); the owner makes members managers (the collection's editors) and managers remove members (/collections/[id]/people). A studio can be members-only, hiding its page, shelf, firings and members from outsiders (projects stay public)
+- Kiln loads (/collections/[id]/kiln): the owner and managers start a load from one of the studio's firings, pick pieces from members' projects (ready ones first: greenware for bisque, freshly glazed for glaze), and fire it. Firing adds a firing step, owned by the potter, to every piece's timeline (`fire_kiln_load`); potters see "In the kiln" on their project, can take their piece out before firing, and are prompted to add photos and results afterwards
+- Firings are their own records; a catalog item used in a project can't be deleted, only discontinued
 
 **Milestone 4: Catalogue and matching** (in progress)
 

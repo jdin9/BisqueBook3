@@ -1,0 +1,196 @@
+"use server";
+
+import { randomInt } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// No 0/O, 1/I: codes get read off posters.
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+async function requireMember(next: string): Promise<{ supabase: Supabase; userId: string }> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  const { data: profile } = await supabase.from("profiles").select("onboarded").eq("id", userId).maybeSingle();
+  if (!profile?.onboarded) redirect(`/welcome?next=${encodeURIComponent(next)}`);
+  return { supabase, userId };
+}
+
+function id(formData: FormData, key: string): string {
+  const v = String(formData.get(key) ?? "");
+  if (!UUID.test(v)) throw new Error(`Unknown ${key}.`);
+  return v;
+}
+
+function newCode() {
+  return Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+}
+
+/** Makes a fresh invite code (the old one stops working). */
+async function writeInvite(supabase: Supabase, userId: string, cid: string): Promise<boolean> {
+  for (let i = 0; i < 5; i++) {
+    const { error } = await supabase
+      .from("studio_invites")
+      .upsert({ collection_id: cid, code: newCode(), created_by: userId, created_at: new Date().toISOString() }, { onConflict: "collection_id" });
+    if (!error) return true;
+    if (error.code !== "23505") return false;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Studio settings (owner)
+// ---------------------------------------------------------------------------
+
+export async function saveStudioSettings(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const { supabase, userId } = await requireMember(`/collections/${cid}/settings`);
+  const isStudio = formData.get("is_studio") === "on";
+  const membersOnly = isStudio && formData.get("members_only") === "on";
+  const { data, error } = await supabase
+    .from("collections")
+    .update({ is_studio: isStudio, members_only: membersOnly })
+    .eq("id", cid)
+    .eq("owner_id", userId)
+    .select("id");
+  if (error || !data?.length) redirect(`/collections/${cid}/settings?studio_error=1`);
+  if (isStudio) {
+    const { data: invite } = await supabase.from("studio_invites").select("code").eq("collection_id", cid).maybeSingle();
+    if (!invite) await writeInvite(supabase, userId, cid);
+  }
+  revalidatePath(`/collections/${cid}`);
+  revalidatePath("/collections");
+  redirect(`/collections/${cid}/settings?studio_saved=1`);
+}
+
+// ---------------------------------------------------------------------------
+// Invites and people (owner and managers)
+// ---------------------------------------------------------------------------
+
+export async function resetInvite(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const { supabase, userId } = await requireMember(`/collections/${cid}/people`);
+  const ok = await writeInvite(supabase, userId, cid);
+  redirect(`/collections/${cid}/people?${ok ? "reset=1" : "invite_error=1"}`);
+}
+
+export async function removeStudioMember(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const uid = id(formData, "user_id");
+  const { supabase } = await requireMember(`/collections/${cid}/people`);
+  const { data } = await supabase.from("collection_members").delete().eq("collection_id", cid).eq("user_id", uid).select("user_id");
+  revalidatePath(`/collections/${cid}`);
+  redirect(`/collections/${cid}/people?${data?.length ? "removed=1" : "remove_error=1"}`);
+}
+
+/** Owner only: make a member a manager, or back to a member. */
+export async function setManager(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const uid = id(formData, "user_id");
+  const on = formData.get("manager") === "1";
+  const { supabase } = await requireMember(`/collections/${cid}/people`);
+  const { error } = on
+    ? await supabase.from("collection_editors").insert({ collection_id: cid, user_id: uid })
+    : await supabase.from("collection_editors").delete().eq("collection_id", cid).eq("user_id", uid);
+  revalidatePath(`/collections/${cid}`);
+  redirect(`/collections/${cid}/people${error && error.code !== "23505" ? "?manager_error=1" : ""}`);
+}
+
+// ---------------------------------------------------------------------------
+// Joining with a code
+// ---------------------------------------------------------------------------
+
+export async function joinStudio(formData: FormData): Promise<void> {
+  const code = String(formData.get("code") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const { supabase } = await requireMember(`/join/${code}`);
+  const { data: cid } = await supabase.rpc("join_studio", { p_code: code });
+  if (!cid) redirect(`/join?wrong=1`);
+  revalidatePath("/collections");
+  redirect(`/collections/${cid}?joined=1`);
+}
+
+/** The "enter a code" form: go to that code's page. */
+export async function findStudio(formData: FormData): Promise<void> {
+  const code = String(formData.get("code") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  redirect(code.length === 8 ? `/join/${code}` : "/join?wrong=1");
+}
+
+// ---------------------------------------------------------------------------
+// Kiln loads (owner and managers)
+// ---------------------------------------------------------------------------
+
+export async function createKilnLoad(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const presetId = String(formData.get("preset_id") ?? "");
+  const { supabase, userId } = await requireMember(`/collections/${cid}/kiln`);
+  if (!UUID.test(presetId)) redirect(`/collections/${cid}/kiln?pick=1`);
+  const { data: p } = await supabase
+    .from("collection_firings")
+    .select("id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes")
+    .eq("id", presetId)
+    .eq("collection_id", cid)
+    .maybeSingle();
+  if (!p) redirect(`/collections/${cid}/kiln?pick=1`);
+  const label = String(formData.get("name") ?? "").trim().slice(0, 80);
+  const { id: presetRow, ...firing } = p;
+  const { data, error } = await supabase
+    .from("kiln_loads")
+    .insert({ collection_id: cid, preset_id: presetRow, ...firing, name: label || p.name, created_by: userId })
+    .select("id")
+    .single();
+  if (error || !data) redirect(`/collections/${cid}/kiln?load_error=1`);
+  redirect(`/collections/${cid}/kiln/${data.id}`);
+}
+
+export async function addToKilnLoad(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const lid = id(formData, "load_id");
+  const back = String(formData.get("back") ?? "");
+  const { supabase, userId } = await requireMember(`/collections/${cid}/kiln/${lid}`);
+  const ids = [...new Set(formData.getAll("project_id").map(String))].filter((x) => UUID.test(x)).slice(0, 500);
+  const q = new URLSearchParams(back.startsWith("?") ? back.slice(1) : "");
+  q.delete("added");
+  q.delete("add_error");
+  if (ids.length) {
+    const { error } = await supabase
+      .from("kiln_load_items")
+      .upsert(ids.map((project_id) => ({ load_id: lid, project_id, added_by: userId })), { onConflict: "load_id,project_id", ignoreDuplicates: true });
+    q.set(error ? "add_error" : "added", String(ids.length));
+  }
+  redirect(`/collections/${cid}/kiln/${lid}?${q}`);
+}
+
+export async function removeFromKilnLoad(formData: FormData): Promise<void> {
+  const lid = id(formData, "load_id");
+  const pid = id(formData, "project_id");
+  const next = String(formData.get("next") ?? "");
+  const { supabase } = await requireMember(next.startsWith("/") ? next : "/projects");
+  await supabase.from("kiln_load_items").delete().eq("load_id", lid).eq("project_id", pid);
+  revalidatePath(`/projects/${pid}`);
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : `/projects/${pid}`);
+}
+
+export async function fireKilnLoad(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const lid = id(formData, "load_id");
+  const firedOn = String(formData.get("fired_on") ?? "");
+  const { supabase } = await requireMember(`/collections/${cid}/kiln/${lid}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(firedOn)) redirect(`/collections/${cid}/kiln/${lid}?fire_error=date`);
+  const { data, error } = await supabase.rpc("fire_kiln_load", { p_load: lid, p_fired_on: firedOn });
+  if (error) redirect(`/collections/${cid}/kiln/${lid}?fire_error=${error.code === "22023" && /day/.test(error.message) ? "date" : "1"}`);
+  revalidatePath("/");
+  revalidatePath("/projects");
+  redirect(`/collections/${cid}/kiln/${lid}?fired=${data}`);
+}
+
+export async function deleteKilnLoad(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const lid = id(formData, "load_id");
+  const { supabase } = await requireMember(`/collections/${cid}/kiln`);
+  await supabase.from("kiln_loads").delete().eq("id", lid).eq("collection_id", cid);
+  redirect(`/collections/${cid}/kiln?deleted=1`);
+}

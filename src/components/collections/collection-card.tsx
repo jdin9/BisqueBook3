@@ -10,7 +10,10 @@ export function CollectionCard({ c, badge }: { c: CollectionSummary; badge?: str
   return (
     <Link href={`/collections/${c.id}`} className="card flex flex-col gap-3 transition hover:border-brand">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-lg font-bold leading-snug">{c.name}</h3>
+        <h3 className="font-display text-lg font-bold leading-snug">
+          {c.name}
+          {c.is_studio && <span className="ml-2 align-middle rounded-full bg-gold/30 px-2 py-0.5 font-sans text-xs font-semibold text-brand-dark">Studio</span>}
+        </h3>
         {badge && <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-dark">{badge}</span>}
       </div>
       {c.description && <p className="line-clamp-2 text-sm text-muted">{c.description}</p>}

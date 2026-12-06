@@ -42,7 +42,10 @@ export default async function CollectionPage({ params, searchParams }: PageProps
 
       <section className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">{c.name}</h1>
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">
+            {c.name}
+            {c.is_studio && <span className="ml-3 align-middle rounded-full bg-gold/30 px-2.5 py-0.5 font-sans text-sm font-semibold text-brand-dark">Studio{c.members_only ? " · members only" : ""}</span>}
+          </h1>
           {c.description && <p className="max-w-prose whitespace-pre-line text-muted">{c.description}</p>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm">
             <Link href={`/u/${c.owner.username}`} className="flex items-center gap-2 hover:underline">
@@ -54,7 +57,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
             </span>
             {c.editors.length > 0 && (
               <span className="text-muted">
-                Editors: {c.editors.map((e) => `@${e.username}`).join(", ")}
+                {c.is_studio ? "Managers" : "Editors"}: {c.editors.map((e) => `@${e.username}`).join(", ")}
               </span>
             )}
           </div>
@@ -68,15 +71,34 @@ export default async function CollectionPage({ params, searchParams }: PageProps
               <input type="hidden" name="collection_id" value={c.id} />
               <SubmitButton className="btn-secondary" pendingText="Leaving…">Leave</SubmitButton>
             </form>
+          ) : !isMember && c.is_studio ? (
+            <Link href="/join" className="btn-secondary">Have the studio&apos;s code?</Link>
           ) : !isMember ? (
             <form action={joinCollection}>
               <input type="hidden" name="collection_id" value={c.id} />
               <SubmitButton className="btn-primary" pendingText="Joining…">Join collection</SubmitButton>
             </form>
           ) : null}
+          {c.is_studio && canEdit && (
+            <>
+              <Link href={`/collections/${c.id}/kiln`} className="btn-primary">Kiln loads</Link>
+              <Link href={`/collections/${c.id}/people`} className="btn-secondary">People</Link>
+            </>
+          )}
           {isOwner && <Link href={`/collections/${c.id}/settings`} className="btn-secondary">Settings</Link>}
         </div>
       </section>
+
+      {sp.joined && isMember && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          Welcome to {c.name}! Its managers can now put your pieces in kiln loads.
+        </p>
+      )}
+      {c.is_studio && !isMember && profile && (
+        <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">
+          This is a studio: you join with its invite link or code. Ask the studio for it.
+        </p>
+      )}
 
       {sp.join_to_suggest && !isMember && (
         <p role="status" className="rounded-lg bg-gold/20 px-4 py-2.5 text-sm">

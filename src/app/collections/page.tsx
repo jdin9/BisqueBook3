@@ -26,9 +26,12 @@ export default async function CollectionsPage({ searchParams }: PageProps<"/coll
             Join the ones you use and the Mudroom will show you what others made with them.
           </p>
         </div>
-        <Link href={profile ? "/collections/new" : "/sign-up"} className="btn-primary">
-          {profile ? "Start a collection" : "Join to start a collection"}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/join" className="btn-secondary">Have a studio code?</Link>
+          <Link href={profile ? "/collections/new" : "/sign-up"} className="btn-primary">
+            {profile ? "Start a collection" : "Join to start a collection"}
+          </Link>
+        </div>
       </section>
 
       {sp.deleted && (

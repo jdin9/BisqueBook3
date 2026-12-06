@@ -1,0 +1,232 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type { Person } from "@/lib/collections";
+import type { FiringPreset } from "@/lib/collections";
+
+const PERSON = "id, username, display_name, avatar_url";
+
+// ---------------------------------------------------------------------------
+// People and invites
+// ---------------------------------------------------------------------------
+
+export type StudioPerson = Person & { role: "owner" | "manager" | "member"; joined_at: string };
+
+/** Everyone in a studio: the owner, then managers, then members by name. */
+export async function studioPeople(collectionId: string, ownerId: string, managerIds: string[]): Promise<StudioPerson[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("collection_members")
+    .select(`joined_at, p:profiles!collection_members_user_id_fkey(${PERSON})`)
+    .eq("collection_id", collectionId)
+    .limit(2000);
+  const rank = { owner: 0, manager: 1, member: 2 };
+  return ((data ?? []) as unknown as { joined_at: string; p: Person | null }[])
+    .flatMap(({ joined_at, p }) => {
+      if (!p) return [];
+      const role: StudioPerson["role"] = p.id === ownerId ? "owner" : managerIds.includes(p.id) ? "manager" : "member";
+      return [{ ...p, role, joined_at }];
+    })
+    .sort((a, b) => rank[a.role] - rank[b.role] || (a.display_name ?? a.username).localeCompare(b.display_name ?? b.username));
+}
+
+/** The studio's invite code, for its owner and managers (null for anyone else, or none yet). */
+export async function studioInvite(collectionId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("studio_invites").select("code").eq("collection_id", collectionId).maybeSingle();
+  return data?.code ?? null;
+}
+
+export type InvitePreview = { id: string; name: string; description: string | null; owner_name: string; members: number };
+
+export async function studioByCode(code: string): Promise<InvitePreview | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("studio_by_code", { p_code: code });
+  return ((data ?? []) as InvitePreview[])[0] ?? null;
+}
+
+/** "ABCD EFGH" reads better on a poster. */
+export function formatCode(code: string) {
+  return `${code.slice(0, 4)} ${code.slice(4)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Kiln loads
+// ---------------------------------------------------------------------------
+
+export type KilnLoad = Omit<FiringPreset, "collection_id"> & {
+  collection_id: string;
+  preset_id: string | null;
+  status: "loading" | "fired";
+  fired_on: string | null;
+  created_at: string;
+  pieces: number;
+};
+
+const LOAD = "id, collection_id, preset_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at";
+
+/** A studio's kiln loads: those being loaded first, then fired ones, newest first. */
+export async function kilnLoads(collectionId: string): Promise<KilnLoad[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("kiln_loads")
+    .select(`${LOAD}, kiln_load_items(count)`)
+    .eq("collection_id", collectionId)
+    .order("status")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  type Row = Omit<KilnLoad, "pieces"> & { kiln_load_items: { count: number }[] };
+  return ((data ?? []) as unknown as Row[]).map(({ kiln_load_items, ...l }) => ({ ...l, pieces: kiln_load_items[0]?.count ?? 0 }));
+}
+
+export type LoadPiece = {
+  id: string;
+  title: string;
+  status: "in_progress" | "complete";
+  photo: string | null;
+  owner: Person;
+  stage: string;
+  /** Whether it's ready for this kind of firing (greenware for bisque; fresh glaze for glaze). */
+  ready: { bisque: boolean; glaze: boolean };
+  /** Another load (still being loaded) it's already in. */
+  inLoad?: { id: string; name: string };
+};
+
+type RawStep = { kind: string; happened_on: string; created_at: string; firing: { firing_type: string } | null };
+type RawPiece = {
+  id: string;
+  title: string;
+  status: "in_progress" | "complete";
+  owner: Person;
+  photos: { url: string }[];
+  steps: RawStep[];
+};
+
+/** Where a piece is up to, from its timeline. */
+function stageOf(steps: RawStep[]): Pick<LoadPiece, "stage" | "ready"> {
+  const sorted = [...steps].sort((a, b) => a.happened_on.localeCompare(b.happened_on) || a.created_at.localeCompare(b.created_at));
+  let last: string | null = null;
+  let layersSince = 0;
+  for (const s of sorted) {
+    if (s.kind === "firing" && s.firing) {
+      last = s.firing.firing_type;
+      layersSince = 0;
+    } else if (s.kind === "glaze") layersSince++;
+  }
+  if (!last) {
+    return { stage: layersSince ? "Greenware, underglazed" : "Greenware", ready: { bisque: true, glaze: false } };
+  }
+  if (last === "bisque") {
+    return layersSince
+      ? { stage: "Glazed, ready for a glaze firing", ready: { bisque: false, glaze: true } }
+      : { stage: "Bisqued, not glazed yet", ready: { bisque: false, glaze: false } };
+  }
+  return layersSince
+    ? { stage: "Reglazed, ready for a glaze firing", ready: { bisque: false, glaze: true } }
+    : { stage: "Glaze fired", ready: { bisque: false, glaze: false } };
+}
+
+const PIECE = `id, title, status, owner:profiles!projects_owner_id_fkey(${PERSON}),
+  photos:step_photos!step_photos_project_id_fkey(url, created_at),
+  steps:project_steps(kind, happened_on, created_at, firing:firings(firing_type))`;
+
+function toPieces(rows: RawPiece[]): LoadPiece[] {
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    status: r.status,
+    owner: r.owner,
+    photo: r.photos[0]?.url ?? null,
+    ...stageOf(r.steps),
+  }));
+}
+
+export async function getKilnLoad(id: string): Promise<(KilnLoad & { items: LoadPiece[] }) | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const supabase = await createClient();
+  const { data: load } = await supabase.from("kiln_loads").select(LOAD).eq("id", id).maybeSingle();
+  if (!load) return null;
+  const { data: items } = await supabase
+    .from("kiln_load_items")
+    .select("project_id, added_at")
+    .eq("load_id", id)
+    .order("added_at", { ascending: false });
+  const ids = (items ?? []).map((i) => i.project_id);
+  let pieces: LoadPiece[] = [];
+  if (ids.length) {
+    const { data } = await supabase
+      .from("projects")
+      .select(PIECE)
+      .in("id", ids)
+      .order("created_at", { referencedTable: "photos", ascending: false })
+      .limit(1, { referencedTable: "photos" });
+    const byId = new Map(toPieces((data ?? []) as unknown as RawPiece[]).map((p) => [p.id, p]));
+    pieces = ids.flatMap((pid) => byId.get(pid) ?? []);
+  }
+  return { ...(load as Omit<KilnLoad, "pieces">), pieces: pieces.length, items: pieces };
+}
+
+/**
+ * Pieces a manager can put in a load: projects by the studio's members, in
+ * progress (or finished too, for a reglaze, with `finished`), minus those
+ * already in this load. Ready ones first.
+ */
+export async function loadCandidates(
+  load: Pick<KilnLoad, "id" | "collection_id" | "firing_type">,
+  opts: { q?: string; potter?: string; finished?: boolean } = {},
+): Promise<LoadPiece[]> {
+  const supabase = await createClient();
+  const { data: members } = await supabase.from("collection_members").select("user_id").eq("collection_id", load.collection_id).limit(2000);
+  let ids = (members ?? []).map((m) => m.user_id);
+  if (opts.potter) ids = ids.filter((x) => x === opts.potter);
+  if (!ids.length) return [];
+
+  let query = supabase
+    .from("projects")
+    .select(PIECE)
+    .in("owner_id", ids)
+    .order("updated_at", { ascending: false })
+    .order("created_at", { referencedTable: "photos", ascending: false })
+    .limit(1, { referencedTable: "photos" })
+    .limit(300);
+  if (!opts.finished) query = query.eq("status", "in_progress");
+  const q = (opts.q ?? "").replace(/[%_\\,()]/g, " ").trim();
+  if (q) query = query.ilike("title", `%${q}%`);
+
+  const [{ data }, { data: taken }] = await Promise.all([
+    query,
+    supabase
+      .from("kiln_load_items")
+      .select("project_id, load:kiln_loads!inner(id, name, status, collection_id)")
+      .eq("load.collection_id", load.collection_id)
+      .eq("load.status", "loading")
+      .limit(3000),
+  ]);
+  const inLoad = new Map(
+    ((taken ?? []) as unknown as { project_id: string; load: { id: string; name: string } }[]).map((t) => [t.project_id, t.load]),
+  );
+  const kind = load.firing_type;
+  return toPieces((data ?? []) as unknown as RawPiece[])
+    .filter((p) => inLoad.get(p.id)?.id !== load.id)
+    .map((p) => {
+      const other = inLoad.get(p.id);
+      return other ? { ...p, inLoad: { id: other.id, name: other.name } } : p;
+    })
+    .sort((a, b) => Number(b.ready[kind]) - Number(a.ready[kind]));
+}
+
+/** Kiln loads (still being loaded) a potter's piece is in, for the project page. */
+export async function loadsForProject(projectId: string): Promise<{ id: string; name: string; studio: string; collection_id: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("kiln_load_items")
+    .select("load:kiln_loads!inner(id, name, status, collection_id, collections(name))")
+    .eq("project_id", projectId)
+    .eq("load.status", "loading");
+  type Row = { load: { id: string; name: string; collection_id: string; collections: { name: string } | null } };
+  return ((data ?? []) as unknown as Row[]).map(({ load }) => ({
+    id: load.id,
+    name: load.name,
+    collection_id: load.collection_id,
+    studio: load.collections?.name ?? "your studio",
+  }));
+}

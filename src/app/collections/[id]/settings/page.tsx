@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/profile";
 import { getCollection } from "@/lib/collections";
 import { deleteCollection, removeEditor } from "@/app/collections/actions";
+import { saveStudioSettings } from "@/app/studios/actions";
+import { SubmitButton } from "@/components/form-bits";
 import { AddEditorForm, CollectionForm } from "@/components/collections/collection-forms";
 import { Avatar } from "@/components/avatar";
 
@@ -27,12 +29,50 @@ export default async function CollectionSettings({ params, searchParams }: PageP
         <CollectionForm collection={c} />
       </section>
 
+      <section id="studio" className="card space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-bold">Studio</h2>
+          <p className="mt-1 text-sm text-muted">
+            Make this collection your studio to load kilns: pick members&apos; pieces for a firing, and when it&apos;s fired the
+            firing goes on every piece&apos;s timeline. Potters join a studio only with its invite link or code.
+          </p>
+        </div>
+        {sp.studio_saved && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Saved.</p>}
+        {sp.studio_error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Couldn&apos;t save. Please try again.</p>}
+        <form action={saveStudioSettings} className="space-y-3">
+          <input type="hidden" name="collection_id" value={c.id} />
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="is_studio" defaultChecked={c.is_studio} className="mt-1 size-4 accent-[var(--color-brand)]" />
+            <span>
+              <span className="font-medium">This is a studio</span>
+              <span className="block text-sm text-muted">Joining is by invite only. Members already in it stay.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="members_only" defaultChecked={c.members_only} className="mt-1 size-4 accent-[var(--color-brand)]" />
+            <span>
+              <span className="font-medium">Members only</span>
+              <span className="block text-sm text-muted">
+                Hide the studio&apos;s page, shelf, firings and members from anyone who isn&apos;t in it. Members&apos; projects stay public.
+              </span>
+            </span>
+          </label>
+          <SubmitButton className="btn-primary text-sm" pendingText="Saving…">Save</SubmitButton>
+        </form>
+        {c.is_studio && (
+          <p className="text-sm">
+            <Link href={`/collections/${c.id}/people`} className="font-semibold text-brand hover:underline">Invite link and people →</Link>
+          </p>
+        )}
+      </section>
+
       <section className="card space-y-4">
         <div>
-          <h2 className="font-display text-xl font-bold">Editors</h2>
+          <h2 className="font-display text-xl font-bold">{c.is_studio ? "Managers" : "Editors"}</h2>
           <p className="mt-1 text-sm text-muted">
-            Editors can add, retire and remove glazes and clay bodies. Only you can rename or delete the
-            collection, or change who the editors are.
+            {c.is_studio
+              ? "Managers look after the shelf and studio firings, load and fire kilns, share the invite link and remove members. Only you can rename or delete the studio, or change who the managers are."
+              : "Editors can add, retire and remove glazes and clay bodies. Only you can rename or delete the collection, or change who the editors are."}
           </p>
         </div>
         {c.editors.length > 0 && (
@@ -50,7 +90,13 @@ export default async function CollectionSettings({ params, searchParams }: PageP
             ))}
           </ul>
         )}
-        <AddEditorForm collectionId={c.id} />
+        {c.is_studio ? (
+          <p className="text-sm text-muted">
+            To add a manager, find them under <Link href={`/collections/${c.id}/people`} className="font-semibold text-brand hover:underline">People</Link> and tap &ldquo;Make manager&rdquo;.
+          </p>
+        ) : (
+          <AddEditorForm collectionId={c.id} />
+        )}
       </section>
 
       <section className="card space-y-3 border-red-200">

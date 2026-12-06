@@ -34,6 +34,8 @@ export type Firing = {
   atmosphere: string | null;
   kiln_type: string | null;
   schedule_notes: string | null;
+  /** Set when a studio fired it as part of a kiln load. */
+  kiln_load_id?: string | null;
 };
 
 export type Step = {
@@ -103,7 +105,7 @@ export async function getProject(id: string): Promise<Project | null> {
       steps:project_steps(id, kind, happened_on, notes, created_at, method, amount, amount_unit, where_applied,
         techniques, kiln_position, outcome_tags, result_colours, result_finishes,
         glaze:glazes(${REF}),
-        firing:firings(id, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes),
+        firing:firings(id, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, kiln_load_id),
         photos:step_photos(id, url, path, position, created_at))`)
     .eq("id", id)
     .maybeSingle();

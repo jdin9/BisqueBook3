@@ -198,6 +198,12 @@ export async function addEditor(_prev: FormState, formData: FormData): Promise<F
   const { data: person } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
   if (!person) return { error: `No one has the username "${username}".`, fields: { username } };
   if (person.id === userId) return { error: "You're the owner already.", fields: { username } };
+  const { data: col } = await supabase.from("collections").select("is_studio").eq("id", id).maybeSingle();
+  if (col?.is_studio) {
+    const { count } = await supabase.from("collection_members").select("user_id", { count: "exact", head: true })
+      .eq("collection_id", id).eq("user_id", person.id);
+    if (!count) return { error: `${username} isn't in the studio yet. Send them the invite link first.`, fields: { username } };
+  }
 
   const { error } = await supabase.from("collection_editors").insert({ collection_id: id, user_id: person.id });
   if (error) {

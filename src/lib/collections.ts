@@ -12,6 +12,8 @@ export type CollectionSummary = {
   members: number;
   glazes: number;
   clays: number;
+  is_studio: boolean;
+  members_only: boolean;
 };
 
 export type CollectionItem = {
@@ -34,13 +36,15 @@ export type CollectionDetail = CollectionSummary & {
 };
 
 const PERSON = "id, username, display_name, avatar_url";
-const SUMMARY = `id, name, description, owner:profiles!collections_owner_id_fkey(${PERSON}),
+const SUMMARY = `id, name, description, is_studio, members_only, owner:profiles!collections_owner_id_fkey(${PERSON}),
   collection_members(count), collection_glazes(count), collection_clays(count)`;
 
 type SummaryRow = {
   id: string;
   name: string;
   description: string | null;
+  is_studio: boolean;
+  members_only: boolean;
   owner: Person;
   collection_members: { count: number }[];
   collection_glazes: { count: number }[];
@@ -56,6 +60,8 @@ function toSummary(row: SummaryRow): CollectionSummary {
     members: row.collection_members[0]?.count ?? 0,
     glazes: row.collection_glazes[0]?.count ?? 0,
     clays: row.collection_clays[0]?.count ?? 0,
+    is_studio: row.is_studio,
+    members_only: row.members_only,
   };
 }
 
@@ -119,7 +125,7 @@ export async function getCollection(id: string): Promise<CollectionDetail | null
   const supabase = await createClient();
   const { data } = await supabase
     .from("collections")
-    .select(`id, name, description, created_at, owner:profiles!collections_owner_id_fkey(${PERSON}),
+    .select(`id, name, description, is_studio, members_only, created_at, owner:profiles!collections_owner_id_fkey(${PERSON}),
       collection_members(count),
       collection_editors(profiles(${PERSON})),
       collection_glazes(retired, item:glazes(${ITEM})),
@@ -139,6 +145,8 @@ export async function getCollection(id: string): Promise<CollectionDetail | null
     name: row.name,
     description: row.description,
     owner: row.owner,
+    is_studio: row.is_studio,
+    members_only: row.members_only,
     created_at: row.created_at,
     members: (row.collection_members as unknown as { count: number }[])[0]?.count ?? 0,
     glazes: row.collection_glazes.length,
