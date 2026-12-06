@@ -4,13 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 /** Firing logs are shown in the studio's local time. */
 export const KILN_TZ = "America/Toronto";
 
-export const CONTROLLERS = {
-  manual: "Manual switches",
-  kiln_sitter: "Kiln sitter",
-  digital: "Digital controller",
+/** How a kiln is controlled; a kiln can have several (e.g. switches and a sitter). */
+export const KILN_CONTROLS = {
+  switches: "Manual switches",
+  sitter: "Kiln sitter",
+  timer: "Backup timer",
+  controller: "Digital controller",
   other: "Other",
 } as const;
-export type Controller = keyof typeof CONTROLLERS;
+export type KilnControl = keyof typeof KILN_CONTROLS;
 
 export const SWITCH_SETTINGS = ["Off", "Low", "Medium", "High"] as const;
 
@@ -38,14 +40,14 @@ export type StudioKiln = {
   collection_id: string;
   name: string;
   kiln_type: string | null;
-  controller: Controller;
+  controls: KilnControl[];
   switches: string[];
   elements_replaced_on: string | null;
   notes: string | null;
   retired: boolean;
 };
 
-const KILN = "id, collection_id, name, kiln_type, controller, switches, elements_replaced_on, notes, retired";
+const KILN = "id, collection_id, name, kiln_type, controls, switches, elements_replaced_on, notes, retired";
 
 export async function studioKilns(collectionId: string): Promise<StudioKiln[]> {
   const supabase = await createClient();
@@ -74,10 +76,10 @@ export async function kilnFiringCounts(kilns: StudioKiln[]): Promise<Record<stri
   return out;
 }
 
-export function kilnSummary(k: Pick<StudioKiln, "kiln_type" | "controller" | "switches">) {
+export function kilnSummary(k: Pick<StudioKiln, "kiln_type" | "controls" | "switches">) {
   return [
     k.kiln_type && `${k.kiln_type.charAt(0).toUpperCase()}${k.kiln_type.slice(1)}`,
-    CONTROLLERS[k.controller],
+    k.controls.map((c) => KILN_CONTROLS[c]).join(" + "),
     k.switches.length ? `switches: ${k.switches.join(", ")}` : null,
   ].filter(Boolean).join(" · ");
 }

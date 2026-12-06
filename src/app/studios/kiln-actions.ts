@@ -44,13 +44,15 @@ export async function saveKiln(_prev: FormState, formData: FormData): Promise<Fo
   const name = text(formData, "name", 60);
   if (!name) return { error: "Give the kiln a name, like “Big Skutt”.", fields };
   const kilnType = String(formData.get("kiln_type") ?? "");
-  const controller = String(formData.get("controller") ?? "manual");
+  const controls = [...new Set(formData.getAll("controls").map(String))]
+    .filter((c) => ["switches", "sitter", "timer", "controller", "other"].includes(c));
+  fields.controls = controls.join("|");
   const switches = text(formData, "switches", 300).split(",").map((s) => s.trim().slice(0, 30)).filter(Boolean).slice(0, 8);
   const replaced = String(formData.get("elements_replaced_on") ?? "");
   const row = {
     name,
     kiln_type: KILN_TYPES.includes(kilnType) ? kilnType : null,
-    controller: ["manual", "digital", "kiln_sitter", "other"].includes(controller) ? controller : "manual",
+    controls,
     switches,
     elements_replaced_on: /^\d{4}-\d{2}-\d{2}$/.test(replaced) ? replaced : null,
     notes: text(formData, "notes", 1000) || null,
