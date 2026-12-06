@@ -11,6 +11,8 @@ import { deleteFiringPreset, joinCollection, leaveCollection, resolveSuggestion 
 import { ConfirmButton } from "@/components/confirm-button";
 import { ItemList } from "@/components/collections/item-list";
 import { SubmitButton } from "@/components/form-bits";
+import { kilnSummary, studioKilns, type StudioKiln } from "@/lib/kilns";
+import type { FiringPreset } from "@/lib/collections";
 
 const TABS = [
   { key: "glazes", label: "Glazes" },
@@ -26,13 +28,17 @@ export async function generateMetadata({ params }: PageProps<"/collections/[id]"
 export default async function CollectionPage({ params, searchParams }: PageProps<"/collections/[id]">) {
   const { id } = await params;
   const sp = await searchParams;
-  const tab = sp.tab === "clays" || sp.tab === "firings" ? sp.tab : "glazes";
+  const tab = sp.tab === "clays" ? "clays" : sp.tab === "firings" || sp.tab === "kilns" ? "firings" : "glazes";
   const [c, profile] = await Promise.all([getCollection(id), getCurrentProfile()]);
   if (!c) notFound();
-  const [{ isOwner, canEdit, isMember }, presets] = await Promise.all([
+  const [{ isOwner, canEdit, isMember }, presets, allKilns] = await Promise.all([
     collectionRole(c, profile?.id ?? null),
     firingPresets(c.id),
+    // A studio's kilns (only its members can see them).
+    c.is_studio && profile ? studioKilns(c.id) : Promise.resolve([] as StudioKiln[]),
   ]);
+  const kilns = allKilns.filter((k) => !k.retired || presets.some((p) => p.kiln_id === k.id));
+  const byKiln = c.is_studio && (isMember || canEdit);
   const active = (list: typeof c.glazeItems) => list.filter((i) => !i.retired).length;
   const suggestions = canEdit ? await openSuggestions(c.id) : [];
   const canSuggest = isMember && !canEdit;
@@ -159,13 +165,15 @@ export default async function CollectionPage({ params, searchParams }: PageProps
 
       <nav aria-label="Collection" className="flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((t) => {
-          const n = t.key === "glazes" ? active(c.glazeItems) : t.key === "clays" ? active(c.clayItems) : presets.length;
+          // A studio's firings live under its kilns.
+          const kilnTab = t.key === "firings" && byKiln;
+          const n = t.key === "glazes" ? active(c.glazeItems) : t.key === "clays" ? active(c.clayItems) : kilnTab ? kilns.length : presets.length;
           const on = t.key === tab;
           return (
-            <Link key={t.key} href={`/collections/${c.id}${t.key === "glazes" ? "" : `?tab=${t.key}`}`} scroll={false}
+            <Link key={t.key} href={`/collections/${c.id}${t.key === "glazes" ? "" : `?tab=${kilnTab ? "kilns" : t.key}`}`} scroll={false}
               aria-current={on ? "page" : undefined}
               className={`-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold sm:text-base ${on ? "border-brand text-brand-dark" : "border-transparent text-muted hover:text-foreground"}`}>
-              {t.label} <span className="font-normal text-muted">{n}</span>
+              {kilnTab ? "Kilns" : t.label} <span className="font-normal text-muted">{n}</span>
             </Link>
           );
         })}
@@ -208,48 +216,130 @@ export default async function CollectionPage({ params, searchParams }: PageProps
         );
       })()}
 
-      {tab === "firings" && <section id="firings" className="scroll-mt-24 space-y-4">
+      {tab === "firings" && sp.kiln_saved && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Kiln saved. Now add the firings it runs.</p>
+      )}
+      {tab === "firings" && byKiln && (
+        <KilnsTab collectionId={c.id} kilns={kilns} presets={presets} canEdit={canEdit} />
+      )}
+
+      {tab === "firings" && !byKiln && <section id="firings" className="scroll-mt-24 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold">
-              Studio firings <span className="text-lg font-normal text-muted">{presets.length}</span>
+              {c.is_studio ? "Studio firings" : "Firings"} <span className="text-lg font-normal text-muted">{presets.length}</span>
             </h2>
             <p className="text-sm text-muted">Members pick one of these when they log a firing, and the cone, atmosphere and kiln fill in.</p>
           </div>
-          {canEdit && <Link href={`/collections/${c.id}/firings/new`} className="btn-primary text-sm">Add studio firing</Link>}
+          {canEdit && <Link href={`/collections/${c.id}/firings/new`} className="btn-primary text-sm">Add a firing</Link>}
         </div>
         {presets.length === 0 ? (
           <div className="card text-muted">
-            {canEdit
-              ? "No studio firings yet. Add the ones your kilns run, like a cone 04 bisque and a cone 6 glaze firing."
-              : "No studio firings yet."}
+            {canEdit ? "No firings yet. Add the ones you run, like a cone 04 bisque and a cone 6 glaze firing." : "No firings yet."}
           </div>
         ) : (
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-            {presets.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-semibold">{p.name}</p>
-                  <p className="text-sm text-muted">{presetSummary(p)}</p>
-                </div>
-                {canEdit && (
-                  <div className="flex items-center gap-3 text-sm">
-                    <Link href={`/collections/${c.id}/firings/${p.id}`} className="text-muted hover:text-foreground">Edit</Link>
-                    <form action={deleteFiringPreset}>
-                      <input type="hidden" name="collection_id" value={c.id} />
-                      <input type="hidden" name="preset_id" value={p.id} />
-                      <ConfirmButton message={`Remove “${p.name}”? Firings already logged with it stay as they are.`}
-                        className="text-muted hover:text-red-700">Remove</ConfirmButton>
-                    </form>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <PresetList collectionId={c.id} presets={presets} canEdit={canEdit} />
         )}
       </section>}
 
       {!isOwner && <ReportButton kind="collection" id={c.id} back={`/collections/${c.id}`} signedIn={!!profile} error={sp.report} />}
     </div>
+  );
+}
+
+function PresetList({ collectionId, presets, canEdit }: { collectionId: string; presets: FiringPreset[]; canEdit: boolean }) {
+  return (
+    <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+      {presets.map((p) => (
+        <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-preset={p.name}>
+          <div className="min-w-0">
+            <p className="font-semibold">{p.name}</p>
+            <p className="text-sm text-muted">{presetSummary(p)}</p>
+          </div>
+          {canEdit && (
+            <div className="flex items-center gap-3 text-sm">
+              <Link href={`/collections/${collectionId}/firings/${p.id}`} className="text-muted hover:text-foreground">Edit</Link>
+              <form action={deleteFiringPreset}>
+                <input type="hidden" name="collection_id" value={collectionId} />
+                <input type="hidden" name="preset_id" value={p.id} />
+                <ConfirmButton message={`Remove “${p.name}”? Firings already logged with it stay as they are.`}
+                  className="text-muted hover:text-red-700">Remove</ConfirmButton>
+              </form>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A studio's kilns, each with the firings it runs. */
+function KilnsTab({ collectionId, kilns, presets, canEdit }: {
+  collectionId: string; kilns: StudioKiln[]; presets: FiringPreset[]; canEdit: boolean;
+}) {
+  const known = new Set(kilns.map((k) => k.id));
+  const anyKiln = presets.filter((p) => !p.kiln_id || !known.has(p.kiln_id));
+  return (
+    <section id="kilns" className="scroll-mt-24 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-bold">Kilns <span className="text-lg font-normal text-muted">{kilns.length}</span></h2>
+          <p className="text-sm text-muted">
+            Each kiln and the firings it runs. Members pick a firing when they log one on a piece, and the cone, atmosphere and kiln fill in.
+          </p>
+        </div>
+        {canEdit && <Link href={`/collections/${collectionId}/kilns#edit`} className="btn-primary text-sm">+ Add a kiln</Link>}
+      </div>
+
+      {kilns.length === 0 && (
+        <div className="card text-muted">
+          {canEdit ? "No kilns yet. Add each kiln, then the firings it runs, like a cone 04 bisque and a cone 6 glaze." : "No kilns yet."}
+        </div>
+      )}
+
+      {kilns.map((k) => {
+        const mine = presets.filter((p) => p.kiln_id === k.id);
+        return (
+          <div key={k.id} className="card space-y-3" data-kiln-card={k.name}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="font-display text-xl font-bold">
+                  {k.name}{k.retired && <span className="ml-2 text-sm font-normal text-muted">Retired</span>}
+                </h3>
+                <p className="text-sm text-muted">{kilnSummary(k)}</p>
+              </div>
+              {canEdit && (
+                <Link href={`/collections/${collectionId}/kilns?edit=${k.id}#edit`} className="text-sm text-muted hover:text-foreground">Edit kiln</Link>
+              )}
+            </div>
+            {mine.length > 0 ? (
+              <PresetList collectionId={collectionId} presets={mine} canEdit={canEdit} />
+            ) : (
+              <p className="text-sm text-muted">No firings for this kiln yet.</p>
+            )}
+            {canEdit && !k.retired && (
+              <Link href={`/collections/${collectionId}/firings/new?kiln=${k.id}`} className="inline-block text-sm font-semibold text-brand hover:underline">
+                + Add a firing for {k.name}
+              </Link>
+            )}
+          </div>
+        );
+      })}
+
+      {(anyKiln.length > 0 || (canEdit && kilns.length > 1)) && (
+        <div className="space-y-3" data-kiln-card="any">
+          <div>
+            <h3 className="font-display text-xl font-bold">Any kiln</h3>
+            <p className="text-sm text-muted">Firings that can run in whichever kiln is free.</p>
+          </div>
+          {anyKiln.length > 0 && <PresetList collectionId={collectionId} presets={anyKiln} canEdit={canEdit} />}
+          {canEdit && (
+            <Link href={`/collections/${collectionId}/firings/new`} className="inline-block text-sm font-semibold text-brand hover:underline">
+              + Add a firing for any kiln
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

@@ -414,9 +414,14 @@ function PresetPicker({
 export function FiringPresetForm({
   collectionId,
   preset,
+  kilns = [],
+  kilnId,
 }: {
   collectionId: string;
   preset?: FiringSaved & { id: string; name: string };
+  /** The studio's kilns: the firing belongs to one of them (or any). */
+  kilns?: { id: string; name: string }[];
+  kilnId?: string | null;
 }) {
   const [state, action] = useActionState(saveFiringPreset, initial);
   const v = useFields(state);
@@ -431,10 +436,20 @@ export function FiringPresetForm({
           className="field-input" placeholder="e.g. Studio bisque" />
         <p className="field-hint">What members see when they log a firing, like &ldquo;Studio bisque&rdquo; or &ldquo;Glaze firing, cone 6&rdquo;.</p>
       </div>
+      {kilns.length > 0 && (
+        <div>
+          <label htmlFor="kiln_id" className="field-label">Kiln</label>
+          <select id="kiln_id" name="kiln_id" defaultValue={v.one("kiln_id", kilnId ?? "")} className="field-input max-w-xs">
+            <option value="">Any kiln</option>
+            {kilns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+          </select>
+          <p className="field-hint">Loads started from this firing go in this kiln.</p>
+        </div>
+      )}
       <FiringFields one={v.one} saved={preset ?? {}} firingType={firingType} setFiringType={setFiringType} withSchedule />
       <FormMessage error={state.error} />
       <div className="flex flex-wrap gap-3">
-        <SubmitButton className="btn-primary">{preset ? "Save changes" : "Add studio firing"}</SubmitButton>
+        <SubmitButton className="btn-primary">{preset ? "Save changes" : "Add firing"}</SubmitButton>
         <Link href={`/collections/${collectionId}?tab=firings`} className="btn-secondary">Cancel</Link>
       </div>
     </form>
@@ -448,12 +463,24 @@ export function StartLoadForm({
   kilns,
 }: {
   collectionId: string;
-  presets: { id: string; name: string; summary: string }[];
+  presets: { id: string; name: string; summary: string; kiln_id: string | null }[];
   kilns: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState(createKilnLoad, initial);
   const v = useFields(state);
   const [choice, setChoice] = useState(v.one("preset_id", presets[0]?.id ?? "custom"));
+  const kilnOf = (presetId: string) => presets.find((p) => p.id === presetId)?.kiln_id ?? "";
+  const [kiln, setKiln] = useState(v.one("kiln_id", kilnOf(choice) || (kilns.length === 1 ? kilns[0].id : "")));
+  const pick = (presetId: string) => {
+    setChoice(presetId);
+    const k = kilnOf(presetId);
+    if (k) setKiln(k);
+  };
+  // The studio's firings, under the kiln each runs in.
+  const groups = [
+    ...kilns.map((k) => ({ key: k.id, title: k.name, list: presets.filter((p) => p.kiln_id === k.id) })),
+    { key: "any", title: kilns.length ? "Any kiln" : "", list: presets.filter((p) => !p.kiln_id || !kilns.some((k) => k.id === p.kiln_id)) },
+  ].filter((g) => g.list.length);
   const [firingType, setFiringType] = useState(v.one("firing_type"));
   const custom = choice === "custom";
   const option = "flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3 py-2.5 has-[:checked]:border-brand has-[:checked]:bg-brand-soft";
@@ -462,17 +489,22 @@ export function StartLoadForm({
       <input type="hidden" name="collection_id" value={collectionId} />
       <fieldset className="space-y-2">
         <legend className="field-label">Which firing?</legend>
-        {presets.map((p) => (
-          <label key={p.id} className={option}>
-            <input type="radio" name="preset_id" value={p.id} checked={choice === p.id} onChange={() => setChoice(p.id)} className="mt-1 accent-[var(--color-brand)]" />
-            <span>
-              <span className="block font-medium">{p.name}</span>
-              <span className="block text-sm text-muted">{p.summary}</span>
-            </span>
-          </label>
+        {groups.map((g) => (
+          <div key={g.key} className="space-y-2" data-load-group={g.title || "all"}>
+            {g.title && groups.length > 1 && <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</p>}
+            {g.list.map((p) => (
+              <label key={p.id} className={option}>
+                <input type="radio" name="preset_id" value={p.id} checked={choice === p.id} onChange={() => pick(p.id)} className="mt-1 accent-[var(--color-brand)]" />
+                <span>
+                  <span className="block font-medium">{p.name}</span>
+                  <span className="block text-sm text-muted">{p.summary}</span>
+                </span>
+              </label>
+            ))}
+          </div>
         ))}
         <label className={option}>
-          <input type="radio" name="preset_id" value="custom" checked={custom} onChange={() => setChoice("custom")} className="mt-1 accent-[var(--color-brand)]" />
+          <input type="radio" name="preset_id" value="custom" checked={custom} onChange={() => pick("custom")} className="mt-1 accent-[var(--color-brand)]" />
           <span>
             <span className="block font-medium">Custom firing</span>
             <span className="block text-sm text-muted">Trying something new? Set the cone, atmosphere and schedule for this load.</span>
@@ -491,7 +523,7 @@ export function StartLoadForm({
       {kilns.length > 0 && (
         <div>
           <label htmlFor="kiln_id" className="field-label">Kiln</label>
-          <select id="kiln_id" name="kiln_id" defaultValue={v.one("kiln_id", kilns.length === 1 ? kilns[0].id : "")} className="field-input max-w-xs">
+          <select id="kiln_id" name="kiln_id" value={kiln} onChange={(e) => setKiln(e.target.value)} className="field-input max-w-xs">
             <option value="">Not set</option>
             {kilns.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
           </select>

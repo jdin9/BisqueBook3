@@ -236,10 +236,20 @@ export async function saveFiringPreset(_prev: FormState, formData: FormData): Pr
   if (!name) return { error: "Give it a name people will recognise, like “Studio bisque”.", fields };
   const firing = parseFiring(formData);
   if (typeof firing === "string") return { error: firing, fields };
+  // Which kiln it runs in (one of this studio's), or any.
+  const kilnRaw = String(formData.get("kiln_id") ?? "");
+  let kiln_id: string | null = null;
+  if (UUID.test(kilnRaw)) {
+    const { data: k } = await supabase.from("studio_kilns").select("id, kiln_type").eq("id", kilnRaw).eq("collection_id", id).maybeSingle();
+    if (k) {
+      kiln_id = k.id;
+      if (!firing.kiln_type && k.kiln_type) firing.kiln_type = k.kiln_type;
+    }
+  }
 
   const { data, error } = UUID.test(presetId)
-    ? await supabase.from("collection_firings").update({ name, ...firing }).eq("id", presetId).eq("collection_id", id).select("id")
-    : await supabase.from("collection_firings").insert({ collection_id: id, name, ...firing, created_by: userId }).select("id");
+    ? await supabase.from("collection_firings").update({ name, ...firing, kiln_id }).eq("id", presetId).eq("collection_id", id).select("id")
+    : await supabase.from("collection_firings").insert({ collection_id: id, name, ...firing, kiln_id, created_by: userId }).select("id");
   if (error || !data?.length) return { error: "Only the owner and editors can change studio firings.", fields };
 
   revalidatePath(`/collections/${id}`);

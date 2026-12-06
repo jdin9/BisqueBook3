@@ -64,7 +64,7 @@ export async function saveKiln(_prev: FormState, formData: FormData): Promise<Fo
     : await supabase.from("studio_kilns").insert({ ...row, collection_id: cid, created_by: userId }).select("id");
   if (error || !data?.length) return { error: "Couldn't save the kiln. Only the studio's owner and managers can.", fields };
   revalidatePath(`/collections/${cid}/kilns`);
-  redirect(`/collections/${cid}/kilns?saved=1`);
+  redirect(`/collections/${cid}?tab=kilns&kiln_saved=1#kilns`);
 }
 
 export async function deleteKiln(formData: FormData): Promise<void> {

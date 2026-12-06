@@ -28,7 +28,10 @@ export default async function Kilns({ params, searchParams }: PageProps<"/collec
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href={`/collections/${c.id}/kiln`} className="text-sm text-muted hover:text-foreground">← Kiln loads</Link>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <Link href={`/collections/${c.id}?tab=kilns`} className="text-muted hover:text-foreground">← Kilns and their firings</Link>
+        <Link href={`/collections/${c.id}/kiln`} className="text-muted hover:text-foreground">Kiln loads</Link>
+      </div>
       <h1 className="font-display text-3xl font-bold">Kilns</h1>
       {sp.saved && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Kiln saved.</p>}
       {sp.deleted && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Kiln removed. Loads fired in it keep their logs.</p>}

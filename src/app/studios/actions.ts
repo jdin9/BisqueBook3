@@ -144,7 +144,10 @@ export async function createKilnLoad(_prev: FormState, formData: FormData): Prom
     if (formData.get("save_preset") === "on") {
       const { data: saved, error } = await supabase
         .from("collection_firings")
-        .insert({ collection_id: cid, name: (label || auto).slice(0, 60), ...firing, created_by: userId })
+        .insert({
+          collection_id: cid, name: (label || auto).slice(0, 60), ...firing, created_by: userId,
+          kiln_id: UUID.test(String(formData.get("kiln_id") ?? "")) ? String(formData.get("kiln_id")) : null,
+        })
         .select("id")
         .single();
       if (error || !saved) return { error: "Couldn't save it as a studio firing. Untick that box to just start the load.", fields };
@@ -156,13 +159,15 @@ export async function createKilnLoad(_prev: FormState, formData: FormData): Prom
     if (!UUID.test(presetId)) return { error: "Choose a firing, or Custom for something new.", fields };
     const { data: p } = await supabase
       .from("collection_firings")
-      .select("id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes")
+      .select("id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, kiln_id")
       .eq("id", presetId)
       .eq("collection_id", cid)
       .maybeSingle();
     if (!p) return { error: "Choose a firing, or Custom for something new.", fields };
-    const { id: presetRow, ...firing } = p;
+    const { id: presetRow, kiln_id: presetKiln, ...firing } = p;
     row = { ...firing, preset_id: presetRow, name: label || p.name };
+    // The firing's own kiln, unless another was picked.
+    if (presetKiln && !UUID.test(String(formData.get("kiln_id") ?? ""))) formData.set("kiln_id", presetKiln);
   }
   const { data, error } = await supabase
     .from("kiln_loads")

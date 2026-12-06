@@ -185,9 +185,11 @@ export type FiringPreset = {
   atmosphere: string | null;
   kiln_type: string | null;
   schedule_notes: string | null;
+  /** The studio kiln it runs in (null: any kiln). */
+  kiln_id: string | null;
 };
 
-const PRESET = "id, collection_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes";
+const PRESET = "id, collection_id, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, kiln_id";
 
 /** A collection's studio firings, bisque first. */
 export async function firingPresets(collectionId: string): Promise<FiringPreset[]> {
@@ -210,12 +212,15 @@ export async function presetsForMember(userId: string): Promise<(FiringPreset & 
   if (!ids.length) return [];
   const { data } = await supabase
     .from("collection_firings")
-    .select(`${PRESET}, collections(name)`)
+    .select(`${PRESET}, collections(name), kiln:studio_kilns(name)`)
     .in("collection_id", ids)
     .order("firing_type")
     .order("created_at");
-  type Row = FiringPreset & { collections: { name: string } | null };
-  return ((data ?? []) as unknown as Row[]).map(({ collections, ...p }) => ({ ...p, collection: collections?.name ?? "" }));
+  type Row = FiringPreset & { collections: { name: string } | null; kiln: { name: string } | null };
+  // "Studio · Kiln", so members with two kilns know which firing is which.
+  return ((data ?? []) as unknown as Row[]).map(({ collections, kiln, ...p }) => ({
+    ...p, collection: [collections?.name, kiln?.name].filter(Boolean).join(" · "),
+  }));
 }
 
 export function presetSummary(p: Pick<FiringPreset, "firing_type" | "cone" | "temperature" | "temperature_unit" | "atmosphere" | "kiln_type" | "schedule_notes">) {

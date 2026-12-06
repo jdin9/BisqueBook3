@@ -53,10 +53,10 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
         {presets.length === 0 && (
           <p className="text-sm text-muted">
             Tip: add the firings your kilns usually run, like a cone 04 bisque and a cone 6 glaze, to start loads in one tap.{" "}
-            <Link href={`/collections/${c.id}/firings/new`} className="font-semibold text-brand hover:underline">Add a studio firing</Link>
+            <Link href={`/collections/${c.id}?tab=kilns`} className="font-semibold text-brand hover:underline">Add firings to your kilns</Link>
           </p>
         )}
-        <StartLoadForm collectionId={c.id} presets={presets.map((p) => ({ id: p.id, name: p.name, summary: presetSummary(p) }))}
+        <StartLoadForm collectionId={c.id} presets={presets.map((p) => ({ id: p.id, name: p.name, summary: presetSummary(p), kiln_id: p.kiln_id }))}
           kilns={activeKilns.map((k) => ({ id: k.id, name: k.name }))} />
       </section>
 
