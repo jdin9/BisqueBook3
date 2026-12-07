@@ -14,9 +14,6 @@ import { ReportButton } from "@/components/moderation/report-button";
 import { loadsForProject, myStudios, problemsForProject } from "@/lib/studios";
 import { problemList } from "@/lib/kiln-problems";
 import { isAdmin } from "@/lib/site";
-import { getSocials } from "@/lib/socials-server";
-import { hasAnySocials } from "@/lib/socials";
-import { SocialLinks } from "@/components/people/social-links";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
@@ -43,12 +40,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const [inKiln, kilnProblems, studios] = isOwner
     ? await Promise.all([loadsForProject(project.id), problemsForProject(project.id), myStudios(project.owner.id)])
     : [[], [], []];
-  // Admins sharing this piece on 4 Pottery's socials: who to tag, and whether its photos may be used.
+  // Admins sharing this piece on 4 Pottery's socials: whether its photos may be used.
   const sharing = viewer && !isOwner && (await isAdmin())
-    ? await Promise.all([
-        getSocials(owner.id),
-        (await createClient()).from("profiles").select("photos_for_ads").eq("id", owner.id).maybeSingle().then((r) => !!r.data?.photos_for_ads),
-      ])
+    ? { photosOk: !!(await (await createClient()).from("profiles").select("photos_for_ads").eq("id", owner.id).maybeSingle()).data?.photos_for_ads }
     : null;
   const offerReady = isOwner && studios.length > 0 && project.status === "in_progress" && inKiln.length === 0;
   // Marks from before studios were picked have none: they're for every studio.
@@ -306,16 +300,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {sharing && (
         <section className="card space-y-2 border-gold bg-gold/10 text-sm" data-sharing>
           <h2 className="font-semibold">Sharing this piece? <span className="text-xs font-normal text-muted">(only admins see this)</span></h2>
-          {hasAnySocials(sharing[0]) ? (
-            <>
-              <p>Tag them:</p>
-              <SocialLinks socials={sharing[0]} />
-            </>
-          ) : (
-            <p>No social media handles. Tag their Mudroom username: <strong>@{owner.username}</strong></p>
-          )}
-          <p data-photos-for-ads={sharing[1] ? "yes" : "no"}>
-            {sharing[1]
+          <p>Tag their Mudroom username: <strong>@{owner.username}</strong></p>
+          <p data-photos-for-ads={sharing.photosOk ? "yes" : "no"}>
+            {sharing.photosOk
               ? "✓ They allow their photos in 4 Pottery's posts and ads."
               : "✗ They haven't allowed their photos in 4 Pottery's posts and ads. Ask them first."}
           </p>

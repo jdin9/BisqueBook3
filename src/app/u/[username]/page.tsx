@@ -11,10 +11,6 @@ import { FollowButton } from "@/components/people/follow-button";
 import { publicProjects } from "@/lib/projects";
 import { recipesOwnedBy } from "@/lib/recipes";
 import { followCounts, followingIds } from "@/lib/follows";
-import { getSocials } from "@/lib/socials-server";
-import { hasAnySocials } from "@/lib/socials";
-import { isAdmin } from "@/lib/site";
-import { SocialLinks } from "@/components/people/social-links";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -38,14 +34,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const isMe = viewer?.id === profile.id;
   const name = profile.display_name ?? `@${profile.username}`;
 
-  const [counts, myFollows, projects, recipes, collections, socials, admin] = await Promise.all([
+  const [counts, myFollows, projects, recipes, collections] = await Promise.all([
     followCounts(profile.id),
     followingIds(viewer?.id),
     publicProjects({ ownerId: profile.id, limit: 60 }),
     recipesOwnedBy(profile.id),
     collectionsFor(profile.id),
-    getSocials(profile.id),
-    viewer ? isAdmin() : false,
   ]);
   const joined = new Date(profile.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const n: Record<Tab, number> = { projects: projects.length, recipes: recipes.length, collections: collections.length };
@@ -66,16 +60,6 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </Link>
           </p>
           {profile.bio && <p className="max-w-prose whitespace-pre-line pt-2">{profile.bio}</p>}
-          {hasAnySocials(socials) && !profile.deleted_at && (
-            <div className="space-y-0.5 pt-2">
-              <SocialLinks socials={socials} className="justify-center sm:justify-start" />
-              {!socials.public && (isMe || admin) && (
-                <p className="text-xs text-muted" data-socials-private>
-                  {isMe ? "Only you and 4 Pottery see these (for tagging). Show them to everyone in Settings." : "Private: for tagging only."}
-                </p>
-              )}
-            </div>
-          )}
           <p className="pt-1 text-xs text-muted">{profile.deleted_at ? "This account was deleted. Its posts were kept." : `Joined ${joined}`}</p>
         </div>
         {profile.deleted_at ? null : isMe ? (

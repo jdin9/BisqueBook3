@@ -1,8 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveAgeSettings, savePermissions, saveSocials, updateProfile, type FormState } from "@/app/auth/actions";
-import { PLATFORMS, type PlatformKey, type Socials } from "@/lib/socials";
+import { saveAgeSettings, savePermissions, updateProfile, type FormState } from "@/app/auth/actions";
 import type { AgeSettings } from "@/lib/age-server";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import type { Profile } from "@/lib/profile";
@@ -94,44 +93,6 @@ export function PermissionsForm({ photos, marketing }: { photos: boolean; market
       </label>
       <FormMessage error={state.error} message={state.message} />
       <SubmitButton className="btn-primary">Save</SubmitButton>
-    </form>
-  );
-}
-
-/** Social media handles, so 4 Pottery can tag you, and whether they show on your profile. */
-export function SocialsForm({ socials }: { socials: Socials | null }) {
-  const [state, action] = useActionState(saveSocials, initial);
-  const f = state.fields;
-  const value = (k: PlatformKey) => (f ? f[k] ?? "" : socials?.[k] ?? "");
-  const isPublic = f ? f.public === "1" : socials?.public ?? false;
-  return (
-    <form action={action} className="space-y-4" data-socials-form>
-      <p className="text-sm text-muted">
-        When 4 Pottery shares your work on social media, we&apos;ll tag these. Without them, we tag your Mudroom username.
-        Paste a link or type your handle.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PLATFORMS.map((p) => (
-          <div key={p.key}>
-            <label htmlFor={`social-${p.key}`} className="field-label">{p.label}</label>
-            <div className="relative">
-              {p.key !== "facebook" && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">@</span>}
-              <input id={`social-${p.key}`} name={p.key} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={120}
-                defaultValue={value(p.key)} key={`${p.key}-${value(p.key)}`}
-                className={`field-input ${p.key !== "facebook" ? "pl-7" : ""}`} placeholder={p.key === "facebook" ? "your.page" : "yourname"} />
-            </div>
-          </div>
-        ))}
-      </div>
-      <label className="flex items-start gap-3">
-        <input type="checkbox" name="public" value="1" defaultChecked={isPublic} key={`public-${isPublic}`} className="mt-1 size-4 accent-[var(--color-brand)]" />
-        <span>
-          <span className="font-medium">Show these on my profile</span>
-          <span className="block text-sm text-muted">So other potters can follow you. If you leave this off, only 4 Pottery sees them, for tagging.</span>
-        </span>
-      </label>
-      <FormMessage error={state.error} message={state.message} />
-      <SubmitButton className="btn-primary">Save social media</SubmitButton>
     </form>
   );
 }
