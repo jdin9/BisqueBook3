@@ -29,6 +29,7 @@ export async function SiteHeader() {
         { href: collections, label: "Collections", badge: waiting.count, divider: true },
         { href: "/following", label: "Following" },
         { href: "/saved", label: "Saved" },
+        { href: `/u/${profile.username}?tab=wishlist`, label: "Wish list" },
         { href: `/u/${profile.username}`, label: "Your profile" },
         ...(admin ? [{ href: reported ? "/admin/reports" : feedback ? "/admin/feedback" : pending ? "/admin/review" : "/admin", label: "Admin", badge: pending + reported + feedback, gold: true }] : []),
         { href: "/tutorial", label: "Tutorial", divider: true },

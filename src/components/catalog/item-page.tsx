@@ -1,3 +1,5 @@
+import { wishInfo } from "@/lib/wishlist";
+import { WishButton } from "@/components/catalog/wish-button";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { catalogueResults, refLabel } from "@/lib/projects";
@@ -43,6 +45,7 @@ export async function CatalogItemPage({ type, item, sp }: { type: "glazes" | "cl
     getRatings(type, item.id, viewer?.id ?? null),
     viewer ? shelfFor(type, item.id, viewer.id) : Promise.resolve(null),
   ]);
+  const wish = glaze && !item.recipe_owner ? await wishInfo(item.id, viewer?.id ?? null) : null;
   const save = await saveInfo(viewer?.id, results.map((r) => r.stepId));
   const otherRef = other ? mates.find((m) => m.glaze.id === other)?.glaze : undefined;
   const here = `/${type}/${item.id}`;
@@ -77,6 +80,7 @@ export async function CatalogItemPage({ type, item, sp }: { type: "glazes" | "cl
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <RatingSummary ratings={ratings} />
+          {wish && <WishButton glazeId={item.id} wanted={wish.wanted} count={wish.count} signedIn={!!viewer} />}
           {item.source_url && (
             <a href={item.source_url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">Maker&apos;s page ↗</a>
           )}

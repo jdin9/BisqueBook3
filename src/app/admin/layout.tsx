@@ -26,6 +26,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <Link href="/admin/feedback" className="text-muted hover:text-foreground">
           Feedback{feedback > 0 && <span className="ml-1.5 rounded-full bg-gold px-1.5 py-px text-xs font-semibold text-brand-dark">{feedback}</span>}
         </Link>
+        <Link href="/admin/wishlist" className="text-muted hover:text-foreground">Most wanted</Link>
         <Link href="/admin/glazes" className="text-muted hover:text-foreground">Glazes</Link>
         <Link href="/admin/clays" className="text-muted hover:text-foreground">Clay bodies</Link>
         <Link href="/admin/clay-colours" className="text-muted hover:text-foreground">Clay colours</Link>

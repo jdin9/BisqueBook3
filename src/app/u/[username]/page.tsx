@@ -11,6 +11,7 @@ import { FollowButton } from "@/components/people/follow-button";
 import { publicProjects } from "@/lib/projects";
 import { recipesOwnedBy } from "@/lib/recipes";
 import { followCounts, followingIds } from "@/lib/follows";
+import { wishList } from "@/lib/wishlist";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -23,6 +24,7 @@ const TABS = [
   { key: "projects", label: "Projects" },
   { key: "recipes", label: "Recipes" },
   { key: "collections", label: "Collections" },
+  { key: "wishlist", label: "Wish list" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -34,15 +36,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const isMe = viewer?.id === profile.id;
   const name = profile.display_name ?? `@${profile.username}`;
 
-  const [counts, myFollows, projects, recipes, collections] = await Promise.all([
+  const [counts, myFollows, projects, recipes, collections, wishes] = await Promise.all([
     followCounts(profile.id),
     followingIds(viewer?.id),
     publicProjects({ ownerId: profile.id, limit: 60 }),
     recipesOwnedBy(profile.id),
     collectionsFor(profile.id),
+    wishList(profile.id),
   ]);
   const joined = new Date(profile.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  const n: Record<Tab, number> = { projects: projects.length, recipes: recipes.length, collections: collections.length };
+  const n: Record<Tab, number> = { projects: projects.length, recipes: recipes.length, collections: collections.length, wishlist: wishes.length };
 
   return (
     <div className="space-y-8">
@@ -126,6 +129,33 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {collections.map((c) => <CollectionCard key={c.id} c={c} badge={c.owner.id === profile.id ? "Owner" : "Member"} />)}
+          </div>
+        )
+      )}
+
+      {tab === "wishlist" && (
+        wishes.length === 0 ? (
+          <div className="card text-sm text-muted" data-wishlist-empty>
+            {isMe
+              ? <>Glazes you want to try show here. Tap <strong>♡ Want to try</strong> on any glaze in the <Link href="/catalogue" className="text-brand underline">catalogue</Link>.</>
+              : "No glazes on their wish list yet."}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">{isMe ? "Glazes you want to try. Anyone can see your wish list." : `Glazes ${name} wants to try.`}</p>
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface" data-wishlist>
+              {wishes.map((g) => (
+                <li key={g.id}>
+                  <Link href={`/glazes/${g.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-background">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{g.name}</span>
+                      <span className="block truncate text-xs text-muted">{[g.brand, g.line, g.code].filter(Boolean).join(" · ")}{g.retired && " · Discontinued"}</span>
+                    </span>
+                    <span className="shrink-0 text-rose-600" aria-hidden>♥</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         )
       )}
