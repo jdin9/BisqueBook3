@@ -23,3 +23,9 @@ export function safeNextPath(value: unknown, fallback = "/"): string {
   }
   return fallback;
 }
+
+/** The studio code in a "next" path like /join/ABCD2345, if there is one. */
+export function studioCodeFromNext(next: string): string | null {
+  const m = /^\/join\/([A-Z0-9]{8})$/.exec(next);
+  return m ? m[1] : null;
+}

@@ -75,6 +75,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const birthDate = text(formData, "birth_date");
   const c = consents(formData);
   const fields = { email, username, display_name: displayName, invite_code: inviteCode, birth_date: birthDate, ...c.fields };
+  // Where to go afterwards, e.g. back to a studio's join page from its QR code.
+  const next = safeNextPath(formData.get("next"));
 
   if (!email) return { error: "Enter your email.", fields };
   if (!c.terms) return { error: AGREE, fields };
@@ -104,7 +106,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
         username, display_name: displayName || null, birth_date: birthDate,
         terms_version: TERMS_VERSION, photos_for_ads: c.photos, marketing_email: c.marketing,
       },
-      emailRedirectTo: `${origin}/auth/callback?next=/`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) return { error: error.message, fields };
@@ -112,12 +114,12 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   // With email confirmation on, there is no session until they click the link.
   if (!data.session) {
     return {
-      message: `Check ${email} for a link to confirm your account.`,
+      message: `Check ${email} for a link to confirm your account.${next.startsWith("/join/") ? " It brings you back here to join your studio." : ""}`,
     };
   }
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect(next);
 }
 
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {

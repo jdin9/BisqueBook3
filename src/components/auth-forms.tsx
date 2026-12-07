@@ -11,7 +11,7 @@ import {
   type FormState,
 } from "@/app/auth/actions";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
-import { USERNAME_HINT } from "@/lib/validation";
+import { USERNAME_HINT, studioCodeFromNext } from "@/lib/validation";
 
 const initial: FormState = {};
 
@@ -57,18 +57,22 @@ function ConsentFields({ fields }: { fields?: Record<string, string> }) {
   );
 }
 
-function InviteField({ defaultValue }: { defaultValue?: string }) {
+function InviteField({ defaultValue, studioCode }: { defaultValue?: string; studioCode?: string | null }) {
   return (
     <div>
       <label htmlFor="invite_code" className="field-label">Invite code</label>
       <input id="invite_code" name="invite_code" autoCapitalize="none" autoComplete="off" required
-        defaultValue={defaultValue} className="field-input" />
-      <p className="field-hint">The Mudroom is invite-only while we test it in the studio.</p>
+        defaultValue={defaultValue ?? studioCode ?? undefined} className="field-input" />
+      <p className="field-hint">
+        {studioCode
+          ? "Filled in with your studio's code."
+          : "The Mudroom is invite-only while we test it. Your studio's 8-letter code works here too."}
+      </p>
     </div>
   );
 }
 
-export function SignUpForm({ inviteRequired = false }: { inviteRequired?: boolean }) {
+export function SignUpForm({ inviteRequired = false, next = "/" }: { inviteRequired?: boolean; next?: string }) {
   const [state, action] = useActionState(signUp, initial);
 
   if (state.message) {
@@ -77,7 +81,8 @@ export function SignUpForm({ inviteRequired = false }: { inviteRequired?: boolea
 
   return (
     <form action={action} className="space-y-4">
-      {inviteRequired && <InviteField defaultValue={state.fields?.invite_code} />}
+      <input type="hidden" name="next" value={next} />
+      {inviteRequired && <InviteField defaultValue={state.fields?.invite_code} studioCode={studioCodeFromNext(next)} />}
       <div>
         <label htmlFor="email" className="field-label">Email</label>
         <input id="email" name="email" type="email" autoComplete="email" required
@@ -188,7 +193,7 @@ export function WelcomeForm({
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
-      {inviteRequired && <InviteField defaultValue={state.fields?.invite_code} />}
+      {inviteRequired && <InviteField defaultValue={state.fields?.invite_code} studioCode={studioCodeFromNext(next)} />}
       <div>
         <label htmlFor="username" className="field-label">Username</label>
         <input id="username" name="username" autoCapitalize="none" required

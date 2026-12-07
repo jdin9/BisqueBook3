@@ -6,11 +6,13 @@ import { SignUpForm } from "@/components/auth-forms";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { getCurrentProfile } from "@/lib/profile";
 import { siteIsPrivate } from "@/lib/site";
+import { safeNextPath } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Sign up" };
 
-export default async function SignUpPage() {
-  if (await getCurrentProfile()) redirect("/");
+export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
+  const next = safeNextPath((await searchParams).next);
+  if (await getCurrentProfile()) redirect(next);
   const inviteRequired = await siteIsPrivate();
 
   return (
@@ -20,14 +22,14 @@ export default async function SignUpPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/sign-in" className="font-medium text-brand hover:underline">
+          <Link href={next === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(next)}`} className="font-medium text-brand hover:underline">
             Sign in
           </Link>
         </>
       }
     >
-      <OAuthButtons />
-      <SignUpForm inviteRequired={inviteRequired} />
+      <OAuthButtons next={next} />
+      <SignUpForm inviteRequired={inviteRequired} next={next} />
     </AuthCard>
   );
 }
