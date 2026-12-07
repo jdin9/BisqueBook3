@@ -131,6 +131,17 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
             </span>
           </p>
         </div>
+        <form action={deleteKilnLoad}>
+          <input type="hidden" name="collection_id" value={c.id} />
+          <input type="hidden" name="load_id" value={load.id} />
+          <ConfirmButton
+            message={loading
+              ? "Delete this load? Nothing has been fired; the pieces stay as they are."
+              : "Delete this firing? It comes off every piece's timeline, along with its firing log, cones and photos. Pieces whose potter already added photos, notes or results keep their firing step. This can't be undone."}
+            className="btn-secondary text-sm hover:border-red-300 hover:text-red-700">
+            {loading ? "Delete this load" : "Delete this firing"}
+          </ConfirmButton>
+        </form>
       </section>
 
       <nav aria-label="Kiln load" className="flex gap-1 border-b border-line">
@@ -304,18 +315,6 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
         </section>
       )}
 
-      <form action={deleteKilnLoad} className="border-t border-line pt-4">
-        <input type="hidden" name="collection_id" value={c.id} />
-        <input type="hidden" name="load_id" value={load.id} />
-        <ConfirmButton
-          message={loading
-            ? "Delete this load? Nothing has been fired; the pieces stay as they are."
-            : "Delete this firing? It comes off every piece's timeline, along with its firing log, cones and photos. Pieces whose potter already added photos, notes or results keep their firing step. This can't be undone."}
-          className="text-sm text-muted hover:text-red-700">
-          {loading ? "Delete this load" : "Delete this firing"}
-        </ConfirmButton>
-        {!loading && <p className="mt-1 text-xs text-muted">For a load fired by mistake, or while trying things out.</p>}
-      </form>
         </>
       )}
 
