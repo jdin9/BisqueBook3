@@ -56,6 +56,16 @@ export default async function TutorialPage() {
         <p className="text-xs text-muted">Use Next and Back to move along, or End tour to stop. You can take it again any time.</p>
       </div>
 
+      {/* Hidden inside the installed app: they already have it. */}
+      <div className="card flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left standalone:hidden" data-get-app>
+        <span className="text-4xl" aria-hidden>📲</span>
+        <div className="flex-1 space-y-1">
+          <h2 className="font-display text-xl font-bold">Get the app</h2>
+          <p className="text-muted">Put the Mudroom on your phone&apos;s home screen. It&apos;s free, takes a few seconds, and opens like any other app.</p>
+        </div>
+        <Link href="/app" className="btn-primary shrink-0">Download the app</Link>
+      </div>
+
       <details className="group space-y-4">
         <summary className="cursor-pointer font-semibold text-brand">Prefer to read? The whole guide, step by step</summary>
         <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2 text-sm">
