@@ -37,14 +37,14 @@ export async function studioPeople(collectionId: string, ownerId: string, manage
     .sort((a, b) => rank[a.role] - rank[b.role] || (a.display_name ?? a.username).localeCompare(b.display_name ?? b.username));
 }
 
-/** The studio's invite code, for its owner and managers (null for anyone else, or none yet). */
+/** The invite or share code: a studio's for its owner and managers; an open collection's for anyone. Null if none yet. */
 export async function studioInvite(collectionId: string): Promise<string | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("studio_invites").select("code").eq("collection_id", collectionId).maybeSingle();
   return data?.code ?? null;
 }
 
-export type InvitePreview = { id: string; name: string; description: string | null; owner_name: string; members: number };
+export type InvitePreview = { id: string; name: string; description: string | null; owner_name: string; members: number; is_studio: boolean };
 
 export async function studioByCode(code: string): Promise<InvitePreview | null> {
   const supabase = await createClient();

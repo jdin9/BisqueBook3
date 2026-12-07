@@ -54,6 +54,7 @@ export async function saveStudioSettings(formData: FormData): Promise<void> {
   const { supabase, userId } = await requireMember(`/collections/${cid}/settings`);
   const isStudio = formData.get("is_studio") === "on";
   const membersOnly = isStudio && formData.get("members_only") === "on";
+  const { data: before } = await supabase.from("collections").select("is_studio").eq("id", cid).maybeSingle();
   const { data, error } = await supabase
     .from("collections")
     .update({ is_studio: isStudio, members_only: membersOnly })
@@ -62,8 +63,9 @@ export async function saveStudioSettings(formData: FormData): Promise<void> {
     .select("id");
   if (error || !data?.length) redirect(`/collections/${cid}/settings?studio_error=1`);
   if (isStudio) {
+    // A collection's share code was public: a new studio gets a fresh one.
     const { data: invite } = await supabase.from("studio_invites").select("code").eq("collection_id", cid).maybeSingle();
-    if (!invite) await writeInvite(supabase, userId, cid);
+    if (!invite || before?.is_studio === false) await writeInvite(supabase, userId, cid);
   }
   revalidatePath(`/collections/${cid}`);
   revalidatePath("/collections");
@@ -76,9 +78,10 @@ export async function saveStudioSettings(formData: FormData): Promise<void> {
 
 export async function resetInvite(formData: FormData): Promise<void> {
   const cid = id(formData, "collection_id");
-  const { supabase, userId } = await requireMember(`/collections/${cid}/people`);
+  const page = formData.get("back") === "share" ? "share" : "people";
+  const { supabase, userId } = await requireMember(`/collections/${cid}/${page}`);
   const ok = await writeInvite(supabase, userId, cid);
-  redirect(`/collections/${cid}/people?${ok ? "reset=1" : "invite_error=1"}`);
+  redirect(`/collections/${cid}/${page}?${ok ? "reset=1" : "invite_error=1"}`);
 }
 
 export async function removeStudioMember(formData: FormData): Promise<void> {
@@ -113,6 +116,7 @@ export async function joinStudio(formData: FormData): Promise<void> {
   const { data: cid } = await supabase.rpc("join_studio", { p_code: code });
   if (!cid) redirect(`/join?wrong=1`);
   revalidatePath("/collections");
+  revalidatePath(`/collections/${cid}`);
   redirect(`/collections/${cid}?joined=1`);
 }
 

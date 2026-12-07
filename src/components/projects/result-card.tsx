@@ -5,7 +5,7 @@ import { SaveButton } from "@/components/saved/save-button";
 
 /**
  * A glaze firing in the gallery: the photo, and the glazes on the piece at
- * that firing. With `save`, a heart to save it to a folder (members) or a
+ * that firing (or, before it's fired, its main photo). With `save`, a heart to save it to a folder (members) or a
  * nudge to join (visitors: pass null).
  */
 export function ResultCard({ r, save }: { r: Result; save?: SaveInfo | null }) {

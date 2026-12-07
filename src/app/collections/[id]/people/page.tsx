@@ -69,7 +69,7 @@ export default async function StudioPeople({ params, searchParams }: PageProps<"
               </div>
               <p className="text-sm text-muted">
                 Can&apos;t scan? They can enter the code <span className="font-mono font-bold text-foreground" data-invite-code>{formatCode(code)}</span> under
-                Collections → &ldquo;Have a studio code?&rdquo;.
+                Collections → &ldquo;Have a code?&rdquo;.
               </p>
             </div>
           </div>

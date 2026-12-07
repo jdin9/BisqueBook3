@@ -175,21 +175,24 @@ export function firingResults(p: Project): FiringResult[] {
   return results;
 }
 
-/** The main photo: the last one added (usually from the latest firing). */
+/** The main photo: the one the potter picked, else the last one added. */
 export function heroPhoto(p: Project): (Photo & { step: Step }) | null {
+  const picked = p.hero_photo_id ? allPhotos(p).find((ph) => ph.id === p.hero_photo_id) : undefined;
+  if (picked) return picked;
   return allPhotos(p).reduce<(Photo & { step: Step }) | null>((last, ph) => (!last || ph.created_at >= last.created_at ? ph : last), null);
 }
 
 const SUMMARY = `id, title, status, completed_at, created_at,
   owner:profiles!projects_owner_id_fkey(${PERSON}),
+  hero:step_photos!projects_hero_photo_fkey(url),
   photos:step_photos!step_photos_project_id_fkey(url, created_at)`;
 
-type RawSummary = Omit<ProjectSummary, "photo"> & { photos: { url: string }[] };
+type RawSummary = Omit<ProjectSummary, "photo"> & { hero: { url: string } | null; photos: { url: string }[] };
 
-/** A project's main photo is its last photo added (the query keeps only that one). */
+/** A project's main photo: the one picked, else its last photo added (the query keeps only that one). */
 function toSummary(r: RawSummary): ProjectSummary {
-  const { photos, ...rest } = r;
-  return { ...rest, photo: photos[0]?.url ?? null };
+  const { photos, hero, ...rest } = r;
+  return { ...rest, photo: hero?.url ?? photos[0]?.url ?? null };
 }
 
 /** A member's own projects, newest first (in progress and complete). */
@@ -296,9 +299,13 @@ export type ResultCard = {
   photo: string | null;
   glazes: CatalogRef[];
   reglaze: boolean;
+  /** Where the piece was at: fired, or not glaze fired yet (glazed, bisqued, greenware). */
+  stage: Stage;
   project: { id: string; title: string; status: "in_progress" | "complete" };
   owner: Person;
 };
+
+export type Stage = "fired" | "glazed" | "bisqued" | "greenware";
 
 type ResultRow = {
   step_id: string;
@@ -309,12 +316,15 @@ type ResultRow = {
   glaze_firing_number: number;
   glaze_ids: string[];
   photo_url: string | null;
+  stage: Stage;
 };
+
+const RESULT_COLUMNS = "step_id, project_id, owner_id, title, project_status, glaze_firing_number, glaze_ids, photo_url, stage";
 
 /**
  * Glaze firing results with a photo, newest first: the gallery and the
  * catalogue. A reglazed piece shows once per firing, each with the glazes on
- * it at the time.
+ * it at the time. Pieces not glaze fired yet show once, with their newest photo.
  */
 export async function catalogueResults(
   filters: Filters = {},
@@ -322,7 +332,8 @@ export async function catalogueResults(
 ): Promise<ResultCard[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
-  const { data } = await supabase.rpc("catalogue", { p: filters, p_limit: limit, p_offset: offset });
+  const { data, error } = await supabase.rpc("catalogue", { p: filters, p_limit: limit, p_offset: offset });
+  if (error) console.error("catalogue", error.message);
   return hydrateResults(supabase, (data ?? []) as ResultRow[]);
 }
 
@@ -331,12 +342,51 @@ export async function resultsByStep(stepIds: string[]): Promise<ResultCard[]> {
   const ids = stepIds.filter((id) => UUID.test(id));
   if (!ids.length || !isSupabaseConfigured) return [];
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("firing_results")
-    .select("step_id, project_id, owner_id, title, project_status, glaze_firing_number, glaze_ids, photo_url")
-    .in("step_id", ids);
+  const { data } = await supabase.from("catalogue_items").select(RESULT_COLUMNS).in("step_id", ids);
   const byId = new Map(((data ?? []) as ResultRow[]).map((r) => [r.step_id, r]));
+  const missing = ids.filter((id) => !byId.has(id));
+  if (missing.length) for (const r of await earlierSteps(supabase, missing)) byId.set(r.step_id, r);
   return hydrateResults(supabase, ids.flatMap((id) => byId.get(id) ?? []));
+}
+
+/**
+ * Saved steps that are no longer a piece's newest photo before firing (it has
+ * since been fired, or has a newer photo): still shown, as they were then.
+ */
+async function earlierSteps(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]): Promise<ResultRow[]> {
+  const { data: steps } = await supabase
+    .from("project_steps")
+    .select("id, project_id, happened_on, created_at, projects(owner_id, title, status), step_photos(url, position, created_at)")
+    .in("id", ids);
+  type Raw = {
+    id: string; project_id: string; happened_on: string; created_at: string;
+    projects: { owner_id: string; title: string; status: "in_progress" | "complete" } | null;
+    step_photos: { url: string; position: number; created_at: string }[];
+  };
+  const rows = ((steps ?? []) as unknown as Raw[]).filter((s) => s.projects && s.step_photos.length);
+  if (!rows.length) return [];
+  const { data: layers } = await supabase
+    .from("project_steps")
+    .select("project_id, kind, glaze_id, happened_on, created_at, firings(firing_type)")
+    .in("project_id", [...new Set(rows.map((s) => s.project_id))])
+    .in("kind", ["glaze", "firing"])
+    .order("happened_on").order("created_at");
+  type Layer = { project_id: string; kind: string; glaze_id: string | null; happened_on: string; created_at: string; firings: { firing_type: string } | null };
+  const all = (layers ?? []) as unknown as Layer[];
+  return rows.map((s) => {
+    const before = all.filter((l) => l.project_id === s.project_id
+      && (l.happened_on < s.happened_on || (l.happened_on === s.happened_on && l.created_at <= s.created_at)));
+    const glazeIds = before.flatMap((l) => (l.kind === "glaze" && l.glaze_id ? [l.glaze_id] : []));
+    const glazeFirings = before.filter((l) => l.kind === "firing" && l.firings?.firing_type === "glaze").length;
+    const bisqued = before.some((l) => l.kind === "firing" && l.firings?.firing_type === "bisque");
+    const photo = [...s.step_photos].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))[0];
+    const stage: Stage = glazeFirings ? "fired" : glazeIds.length ? "glazed" : bisqued ? "bisqued" : "greenware";
+    return {
+      step_id: s.id, project_id: s.project_id, owner_id: s.projects!.owner_id, title: s.projects!.title,
+      project_status: s.projects!.status, glaze_firing_number: glazeFirings, glaze_ids: glazeIds,
+      photo_url: photo.url, stage,
+    };
+  });
 }
 
 async function hydrateResults(supabase: Awaited<ReturnType<typeof createClient>>, rows: ResultRow[]): Promise<ResultCard[]> {
@@ -357,7 +407,8 @@ async function hydrateResults(supabase: Awaited<ReturnType<typeof createClient>>
       stepId: r.step_id,
       photo: r.photo_url,
       glazes: r.glaze_ids.flatMap((id) => glazeById.get(id) ?? []),
-      reglaze: r.glaze_firing_number > 1,
+      reglaze: r.stage === "fired" && r.glaze_firing_number > 1,
+      stage: r.stage ?? "fired",
       project: { id: r.project_id, title: r.title, status: r.project_status },
       owner,
     }];

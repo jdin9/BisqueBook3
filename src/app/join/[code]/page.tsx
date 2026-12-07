@@ -6,9 +6,9 @@ import { studioByCode } from "@/lib/studios";
 import { joinStudio } from "@/app/studios/actions";
 import { SubmitButton } from "@/components/form-bits";
 
-export const metadata: Metadata = { title: "Join a studio" };
+export const metadata: Metadata = { title: "You're invited" };
 
-/** An invite link: what the studio is, and a button to join it. */
+/** An invite or share link: what the studio or collection is, and a button to join it. */
 export default async function JoinStudio({ params }: PageProps<"/join/[code]">) {
   const raw = (await params).code;
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -27,6 +27,12 @@ export default async function JoinStudio({ params }: PageProps<"/join/[code]">) 
         </p>
         <div className="space-y-2 rounded-xl bg-brand-soft p-4 text-left text-sm text-brand-dark">
           <p className="font-semibold">When you join</p>
+          {!studio.is_studio ? (
+            <ul className="list-disc space-y-1 pl-5">
+              <li>The collection&apos;s glazes and clay bodies count as &ldquo;what I have&rdquo; when you browse.</li>
+              <li>You can pick its firings when you log a firing, and suggest glazes for it.</li>
+            </ul>
+          ) : (
           <ul className="list-disc space-y-1 pl-5">
             <li>The studio&apos;s glazes and clay bodies count as &ldquo;what I have&rdquo; when you browse.</li>
             <li>You can pick the studio&apos;s firings when you log a firing.</li>
@@ -35,6 +41,7 @@ export default async function JoinStudio({ params }: PageProps<"/join/[code]">) 
               piece&apos;s timeline, and you add the photos and how it came out.
             </li>
           </ul>
+          )}
           <p>You can leave any time.</p>
         </div>
         {profile ? (

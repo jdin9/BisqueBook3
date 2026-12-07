@@ -41,9 +41,10 @@ export async function myFolders(userId: string): Promise<FolderSummary[]> {
   }
   const coverSteps = [...new Set(newest.values())];
   const { data: photos } = coverSteps.length
-    ? await supabase.from("firing_results").select("step_id, photo_url").in("step_id", coverSteps)
-    : { data: [] as { step_id: string; photo_url: string | null }[] };
-  const photoByStep = new Map((photos ?? []).map((p) => [p.step_id, p.photo_url]));
+    ? await supabase.from("step_photos").select("step_id, url, position").in("step_id", coverSteps).order("position")
+    : { data: [] as { step_id: string; url: string; position: number }[] };
+  const photoByStep = new Map<string, string>();
+  for (const p of photos ?? []) if (!photoByStep.has(p.step_id)) photoByStep.set(p.step_id, p.url);
   return folders.map((f) => ({
     ...f,
     count: counts.get(f.id) ?? 0,

@@ -92,13 +92,14 @@ export default async function CollectionPage({ params, searchParams }: PageProps
               <Link href={`/collections/${c.id}/people`} className="btn-secondary">People</Link>
             </>
           )}
+          {!c.is_studio && <Link href={`/collections/${c.id}/share`} className="btn-secondary">Share</Link>}
           {isOwner && <Link href={`/collections/${c.id}/settings`} className="btn-secondary">Settings</Link>}
         </div>
       </section>
 
       {sp.joined && isMember && (
         <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          Welcome to {c.name}! Its managers can now put your pieces in kiln loads.
+          Welcome to {c.name}!{c.is_studio ? " Its managers can now put your pieces in kiln loads." : " Its glazes and clay bodies now count as what you have when you browse."}
         </p>
       )}
       {c.is_studio && !isMember && profile && (

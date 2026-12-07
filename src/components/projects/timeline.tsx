@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Step } from "@/lib/projects";
 import { glazeList, refLabel } from "@/lib/projects";
-import { deleteStep } from "@/app/projects/actions";
+import { deleteStep, setMainPhoto } from "@/app/projects/actions";
+import { SubmitButton } from "@/components/form-bits";
 import { ConfirmButton } from "@/components/confirm-button";
 import { UnverifiedTag } from "@/components/projects/catalog-picker";
 import { catalogHref } from "@/lib/catalog";
@@ -25,7 +26,9 @@ function firingTitle(step: Step) {
   return `${cap(f.firing_type)} firing, ${heat}`;
 }
 
-export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; projectId: string; canEdit: boolean }) {
+export function Timeline({ steps, projectId, canEdit, mainPhotoId }: {
+  steps: Step[]; projectId: string; canEdit: boolean; mainPhotoId?: string | null;
+}) {
   const layerOf = (i: number) => steps.slice(0, i + 1).filter((s) => s.kind === "glaze").length;
   const isGlazeFiring = (s: Step) => s.kind === "firing" && s.firing?.firing_type === "glaze";
   // A layer after a glaze firing is a reglaze; a glaze firing's result is every layer before it.
@@ -128,15 +131,25 @@ export function Timeline({ steps, projectId, canEdit }: { steps: Step[]; project
             {step.photos.length > 0 && (
               <div className="mt-3 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3">
                 {step.photos.map((ph) => (
-                  <a key={ph.id} href={ph.url} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-xl">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
-                    <img src={ph.url} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                    {step.kind === "glaze" && (
-                      <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white">
-                        Before firing
+                  <div key={ph.id} id={`photo-${ph.id}`} className="relative scroll-mt-24" data-photo={ph.id}>
+                    <a href={ph.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
+                      <img src={ph.url} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                    </a>
+                    {ph.id === mainPhotoId ? (
+                      <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white" data-main-photo>
+                        ★ Main photo
                       </span>
+                    ) : canEdit && (
+                      <form action={setMainPhoto} className="absolute left-1.5 top-1.5">
+                        <input type="hidden" name="project_id" value={projectId} />
+                        <input type="hidden" name="photo_id" value={ph.id} />
+                        <SubmitButton className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-black/80" pendingText="…">
+                          Make main photo
+                        </SubmitButton>
+                      </form>
                     )}
-                  </a>
+                  </div>
                 ))}
               </div>
             )}

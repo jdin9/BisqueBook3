@@ -293,7 +293,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {viewer && (
         <section className="space-y-5">
           <h2 className="font-display text-2xl font-bold">The log</h2>
-          <Timeline steps={project.steps} projectId={project.id} canEdit={isOwner} />
+          <Timeline steps={project.steps} projectId={project.id} canEdit={isOwner} mainPhotoId={hero?.id} />
         </section>
       )}
 

@@ -60,7 +60,7 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
         <div>
           <h1 className="font-display text-3xl font-bold sm:text-4xl">Catalogue</h1>
           <p className="mt-1 max-w-prose text-muted">
-            Every glaze firing potters have shared, with photos. Add filters to see what glazes look like alone
+            Every piece potters have shared, with photos. Add filters to see what glazes look like alone
             and layered, on your clay, at your cone.
           </p>
         </div>

@@ -156,6 +156,20 @@ export async function deleteProject(formData: FormData): Promise<void> {
   redirect("/projects?deleted=1");
 }
 
+/** Picks the project's main photo (its cover). Without a photo, goes back to the newest one. */
+export async function setMainPhoto(formData: FormData): Promise<void> {
+  const id = uuid(formData, "project_id");
+  if (!id) redirect("/projects");
+  const photo = uuid(formData, "photo_id");
+  const { supabase } = await requireMember(`/projects/${id}`);
+  // The database checks the photo is one of this project's.
+  await supabase.from("projects").update({ hero_photo_id: photo }).eq("id", id);
+  revalidatePath(`/projects/${id}`);
+  revalidatePath("/projects");
+  revalidatePath("/catalogue");
+  redirect(`/projects/${id}?main_photo=1${photo ? `#photo-${photo}` : ""}`);
+}
+
 /** Marks a project finished (it's already shared; this only drops "Work in progress"). Needs a photo. */
 export async function completeProject(formData: FormData): Promise<void> {
   const id = uuid(formData, "project_id");
@@ -165,7 +179,7 @@ export async function completeProject(formData: FormData): Promise<void> {
   if (!count) redirect(`/projects/${id}`);
   const { data, error } = await supabase
     .from("projects")
-    .update({ status: "complete", hero_photo_id: null, completed_at: new Date().toISOString(), ready_to_fire_at: null, ready_to_fire_studio: null })
+    .update({ status: "complete", completed_at: new Date().toISOString(), ready_to_fire_at: null, ready_to_fire_studio: null })
     .eq("id", id)
     .select("id");
   if (error || !data?.length) redirect(`/projects/${id}?complete_error=1`);
