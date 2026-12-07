@@ -5,7 +5,8 @@ import { getCurrentProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
 import { AvatarUpload } from "@/components/avatar-upload";
-import { AgeForm, PermissionsForm, ProfileForm } from "@/components/settings-forms";
+import { AgeForm, PermissionsForm, ProfileForm, SocialsForm } from "@/components/settings-forms";
+import { getSocials } from "@/lib/socials-server";
 import { ageSettings } from "@/lib/age-server";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 
@@ -19,10 +20,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const email = typeof claims?.claims?.email === "string" ? claims.claims.email : null;
-  const [age, { data: held }, { data: consent }] = await Promise.all([
+  const [age, { data: held }, { data: consent }, socials] = await Promise.all([
     ageSettings(profile.id),
     supabase.from("profile_holds").select("held_at").eq("user_id", profile.id).maybeSingle(),
     supabase.from("member_consents").select("marketing_email").eq("user_id", profile.id).maybeSingle(),
+    getSocials(profile.id),
   ]);
 
   return (
@@ -47,6 +49,21 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <AvatarUpload userId={profile.id} url={profile.avatar_url}
           name={profile.display_name ?? profile.username} />
         <ProfileForm profile={profile} />
+      </section>
+
+      <section className="card space-y-4" id="socials">
+        <h2 className="text-lg font-semibold">Social media</h2>
+        {age.adult ? (
+          <SocialsForm socials={socials} />
+        ) : age.birthDate ? (
+          <p className="text-sm text-muted" data-socials-minor>
+            Social media handles are for members 18 and over. When 4 Pottery shares your work, we tag your Mudroom username, @{profile.username}.
+          </p>
+        ) : (
+          <p className="text-sm text-muted" data-socials-no-birthday>
+            Add your birthday under <a href="#age" className="text-brand underline">Age</a> first. Social media handles are for members 18 and over.
+          </p>
+        )}
       </section>
 
       <section className="card space-y-4" id="age">

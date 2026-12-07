@@ -13,6 +13,7 @@ import {
 } from "@/lib/validation";
 import { birthdayError } from "@/lib/age";
 import { TERMS_VERSION } from "@/lib/legal";
+import { PLATFORMS, cleanHandle } from "@/lib/socials";
 
 /** The three consent boxes, as form fields to echo back and as yes/no. */
 function consents(formData: FormData) {
@@ -227,6 +228,31 @@ export async function savePermissions(_prev: FormState, formData: FormData): Pro
   }
   revalidatePath("/settings");
   return { message: "Saved." };
+}
+
+/** Social media handles (adults only), and whether they show on the profile. */
+export async function saveSocials(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+  const { supabase, userId } = await requireUserId();
+  const handles: Record<string, string | null> = {};
+  const fields: Record<string, string> = {};
+  for (const p of PLATFORMS) {
+    const h = cleanHandle(text(formData, p.key));
+    fields[p.key] = h;
+    if (h && !p.pattern.test(h)) {
+      return { error: `That ${p.label} handle doesn't look right. Use just the name, like ${p.key === "facebook" ? "4pottery" : "@4pottery"}.`, fields };
+    }
+    handles[p.key] = h || null;
+  }
+  const isPublic = formData.get("public") === "1";
+  fields.public = isPublic ? "1" : "";
+  const empty = Object.values(handles).every((h) => !h);
+  const { error } = empty
+    ? await supabase.from("member_socials").delete().eq("user_id", userId)
+    : await supabase.from("member_socials").upsert({ user_id: userId, ...handles, public: isPublic, updated_at: new Date().toISOString() });
+  if (error) return { error: "Couldn't save. Social handles are for members 18 and over.", fields };
+  revalidatePath("/settings");
+  return { message: "Saved.", fields };
 }
 
 /** Birthday (once, if it wasn't given at sign-up) and whether to show 18+ projects. */
