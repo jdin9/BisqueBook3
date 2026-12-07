@@ -105,7 +105,7 @@ function byTimeline(a: { happened_on: string; created_at: string }, b: { happene
 export async function getProject(id: string): Promise<Project | null> {
   if (!isSupabaseConfigured || !UUID.test(id)) return null;
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("projects")
     .select(`id, title, status, visibility, hero_photo_id, completed_at, created_at, ready_to_fire_at, ready_to_fire_studio, mature, mature_source, hidden_at,
       owner:profiles!projects_owner_id_fkey(${PERSON}),
@@ -117,6 +117,8 @@ export async function getProject(id: string): Promise<Project | null> {
         photos:step_photos(id, url, path, position, created_at))`)
     .eq("id", id)
     .maybeSingle();
+  // A failed query (e.g. a database update not run yet) would otherwise look like "not found".
+  if (error) console.error("getProject failed", id, error.message);
   if (!data) return null;
 
   type RawStep = Omit<Step, "glaze" | "photos"> & { created_at: string; glaze: RawRef | null; photos: Photo[] };
