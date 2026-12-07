@@ -279,7 +279,8 @@ $$;
 
 alter table public.notifications drop constraint notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check check (kind in (
-  'kiln_loaded', 'fired', 'problem', 'follow', 'saved', 'suggestion', 'tagged_mature', 'hidden', 'profile_held'));
+  'kiln_loaded', 'fired', 'problem', 'follow', 'saved', 'suggestion', 'tagged_mature', 'hidden', 'profile_held',
+  'feedback_reply'));  -- added by 20270102 (feedback); listed here so running this file late doesn't drop it
 
 create or replace function public.hold_profile(p_user uuid)
 returns void
