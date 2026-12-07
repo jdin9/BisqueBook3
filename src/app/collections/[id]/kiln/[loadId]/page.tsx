@@ -138,7 +138,8 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
             message={loading
               ? "Delete this load? Nothing has been fired; the pieces stay as they are."
               : "Delete this firing? It comes off every piece's timeline, along with its firing log, cones and photos. Pieces whose potter already added photos, notes or results keep their firing step. This can't be undone."}
-            className="btn-secondary text-sm hover:border-red-300 hover:text-red-700">
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:border-red-500 hover:bg-red-100 disabled:opacity-60">
+            <span aria-hidden>🗑</span>
             {loading ? "Delete this load" : "Delete this firing"}
           </ConfirmButton>
         </form>
