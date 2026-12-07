@@ -1,7 +1,7 @@
 -- Pieces logged after the fact still show in the catalogue:
--- 1. A glaze firing with no photo of its own uses the piece's photo from just
---    before it (e.g. photos added to the glaze layers of a piece that was
---    already fired). The project's main photo wins when it's one of those.
+-- 1. A piece shows with its main photo: the one the potter picked, else the
+--    last photo uploaded. (A reglazed piece's earlier firings keep their own
+--    photo, or the one just before them.)
 -- 2. A piece's first glaze firing with no layers dated before it (the layers
 --    were dated later) takes the layers logged before the next glaze firing.
 
@@ -23,16 +23,28 @@ select
     order by l.happened_on, l.created_at
   ) end as glaze_ids,
   r.layer_methods, r.layer_techniques,
-  coalesce(r.photo_url, (
-    select x.url
-    from public.step_photos x
-    join public.project_steps xs on xs.id = x.step_id
-    join public.projects xp on xp.id = x.project_id
-    where x.project_id = r.project_id
-      and ((xs.happened_on, xs.created_at) <= (r.happened_on, r.created_at) or r.glaze_firing_number = 1)
-    order by (x.id = xp.hero_photo_id) desc, xs.happened_on desc, xs.created_at desc, x.position
-    limit 1
-  )) as photo_url,
+  case
+    when not exists (
+      select 1 from public.project_steps n join public.firings nf on nf.id = n.firing_id
+      where n.project_id = r.project_id and n.kind = 'firing' and nf.firing_type = 'glaze'
+        and (n.happened_on, n.created_at) > (r.happened_on, r.created_at)
+    ) then (
+      -- The latest glaze firing: the piece's main photo.
+      select x.url from public.step_photos x join public.projects xp on xp.id = x.project_id
+      where x.project_id = r.project_id
+      order by (x.id = xp.hero_photo_id) desc, x.created_at desc
+      limit 1
+    )
+    else coalesce(r.photo_url, (
+      select x.url
+      from public.step_photos x
+      join public.project_steps xs on xs.id = x.step_id
+      where x.project_id = r.project_id
+        and (xs.happened_on, xs.created_at) <= (r.happened_on, r.created_at)
+      order by xs.happened_on desc, xs.created_at desc, x.position
+      limit 1
+    ))
+  end as photo_url,
   'fired'::text as stage
 from public.firing_results r
 union all
