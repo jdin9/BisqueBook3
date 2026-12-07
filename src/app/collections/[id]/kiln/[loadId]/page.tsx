@@ -149,6 +149,7 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
         </p>
       )}
       {sp.added && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">{loading ? "Added to the load." : `Added to this firing: ${sp.added} ${sp.added === "1" ? "piece" : "pieces"}, each with the firing on its timeline.`}</p>}
+      {sp.delete_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t delete this firing. Please try again.</p>}
       {sp.add_error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">Couldn&apos;t add those. Only pieces by studio members can go in.</p>}
 
       {tab === "pieces" && (
@@ -303,15 +304,18 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
         </section>
       )}
 
-      {loading && (
-        <form action={deleteKilnLoad} className="border-t border-line pt-4">
-          <input type="hidden" name="collection_id" value={c.id} />
-          <input type="hidden" name="load_id" value={load.id} />
-          <ConfirmButton message="Delete this load? Nothing has been fired; the pieces stay as they are." className="text-sm text-muted hover:text-red-700">
-            Delete this load
-          </ConfirmButton>
-        </form>
-      )}
+      <form action={deleteKilnLoad} className="border-t border-line pt-4">
+        <input type="hidden" name="collection_id" value={c.id} />
+        <input type="hidden" name="load_id" value={load.id} />
+        <ConfirmButton
+          message={loading
+            ? "Delete this load? Nothing has been fired; the pieces stay as they are."
+            : "Delete this firing? It comes off every piece's timeline, along with its firing log, cones and photos. Pieces whose potter already added photos, notes or results keep their firing step. This can't be undone."}
+          className="text-sm text-muted hover:text-red-700">
+          {loading ? "Delete this load" : "Delete this firing"}
+        </ConfirmButton>
+        {!loading && <p className="mt-1 text-xs text-muted">For a load fired by mistake, or while trying things out.</p>}
+      </form>
         </>
       )}
 

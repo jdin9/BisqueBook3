@@ -46,7 +46,9 @@ export default async function KilnLoads({ params, searchParams }: PageProps<"/co
           and each potter adds their photos and how it came out.
         </p>
       </div>
-      {sp.deleted && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">Load deleted.</p>}
+      {sp.deleted && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+        Deleted.{Number(sp.kept) > 0 && ` ${sp.kept} ${sp.kept === "1" ? "piece keeps its" : "pieces keep their"} firing step, because the potter had already added photos, notes or results to it.`}
+      </p>}
 
       <section className="card space-y-4">
         <h2 className="font-display text-xl font-bold">Start a kiln load</h2>

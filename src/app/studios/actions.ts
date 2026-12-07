@@ -221,7 +221,19 @@ export async function removeFromKilnLoad(formData: FormData): Promise<void> {
 export async function deleteKilnLoad(formData: FormData): Promise<void> {
   const cid = id(formData, "collection_id");
   const lid = id(formData, "load_id");
-  const { supabase } = await requireMember(`/collections/${cid}/kiln`);
+  const { supabase, userId } = await requireMember(`/collections/${cid}/kiln`);
+  const { data: load } = await supabase.from("kiln_loads").select("status").eq("id", lid).eq("collection_id", cid).maybeSingle();
+  if (load?.status === "fired") {
+    // A fired load: its firing also comes off the pieces' timelines (see delete_kiln_load).
+    const { data: photos } = await supabase.from("kiln_load_photos").select("path").eq("load_id", lid);
+    const { data, error } = await supabase.rpc("delete_kiln_load", { p_load: lid });
+    if (error) redirect(`/collections/${cid}/kiln/${lid}?delete_error=1`);
+    // Storage only lets each person remove their own uploads.
+    const mine = (photos ?? []).map((p) => p.path as string).filter((p) => p.startsWith(`${userId}/`));
+    if (mine.length) await supabase.storage.from(PHOTO_BUCKET).remove(mine);
+    const row = (data as { removed: number; kept: number }[] | null)?.[0];
+    redirect(`/collections/${cid}/kiln?deleted=1&kept=${row?.kept ?? 0}`);
+  }
   await supabase.from("kiln_loads").delete().eq("id", lid).eq("collection_id", cid);
   redirect(`/collections/${cid}/kiln?deleted=1`);
 }
