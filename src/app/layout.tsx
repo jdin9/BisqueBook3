@@ -31,7 +31,11 @@ const baseMetadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Mudroom",
-    statusBarStyle: "black-translucent",
+    // Not "black-translucent": on iOS 26+ that draws a fog over the status bar
+    // in the installed app. With "default" the page starts below the clock and
+    // iPhone colours that strip from our sticky, full-width, opaque green header.
+    // (iOS reads this when the app is added to the home screen.)
+    statusBarStyle: "default",
   },
 };
 

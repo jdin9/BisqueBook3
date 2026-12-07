@@ -47,7 +47,7 @@ export async function SiteHeader() {
       ];
 
   return (
-    <header className="sticky top-0 z-10 print:hidden bg-brand-dark text-white pt-[env(safe-area-inset-top)] standalone:pt-[calc(env(safe-area-inset-top)+14px)]">
+    <header className="sticky top-0 z-10 print:hidden bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 whitespace-nowrap px-2 py-2.5 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-3 sm:px-6">
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <AppBack />
