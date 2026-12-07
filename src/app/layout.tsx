@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TourMount } from "@/components/tour-mount";
 import { TermsBanner } from "@/components/legal/terms-banner";
 import { ConfigNotice } from "@/components/config-notice";
+import { AppSetup } from "@/components/app/install";
 import "./globals.css";
 
 // Same typefaces as 4pottery.ca.
@@ -56,7 +57,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TermsBanner />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:px-6">{children}</main>
         <TourMount />
-        <footer className="space-y-1 print:hidden border-t border-line px-4 py-6 text-center text-sm text-muted">
+        <AppSetup />
+        <footer className="space-y-1 print:hidden border-t border-line px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-sm text-muted">
           <p>
             The Mudroom is part of{" "}
             <a href="https://4pottery.ca" className="font-semibold text-brand hover:underline">

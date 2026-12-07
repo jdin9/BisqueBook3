@@ -16,6 +16,8 @@ export type MenuItem = {
   gold?: boolean;
   /** Pass along the page it was opened from (?from=), e.g. for feedback. */
   withFrom?: boolean;
+  /** Not shown inside the installed app (e.g. "Get the app"). */
+  webOnly?: boolean;
 };
 
 // A studio's kiln pages live under its collection but belong to Firing.
@@ -82,7 +84,7 @@ export function SiteMenu({ items, signOut }: { items: MenuItem[]; signOut?: (fd:
           className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-line bg-surface py-1.5 text-foreground shadow-xl">
           <ul>
             {items.map((i, n) => (
-              <li key={i.href} className={`${i.primary ? "md:hidden" : ""} ${i.divider ? "mt-1.5 border-t border-line pt-1.5" : ""} ${
+              <li key={i.href} className={`${i.primary ? "md:hidden" : ""} ${i.webOnly ? "standalone:hidden" : ""} ${i.divider ? "mt-1.5 border-t border-line pt-1.5" : ""} ${
                 n === firstSecondary ? "md:mt-0 md:border-t-0 md:pt-0" : ""}`}>
                 <Link href={i.withFrom && pathname !== i.href ? `${i.href}?from=${encodeURIComponent(pathname)}` : i.href} onClick={() => setOpen(false)} aria-current={isActive(pathname, i.href) ? "page" : undefined}
                   className={`flex items-center justify-between px-4 py-2.5 text-[15px] hover:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand ${i.gold ? "font-semibold text-brand-dark" : ""}`}>

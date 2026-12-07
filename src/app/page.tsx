@@ -1,3 +1,4 @@
+import { InstallBanner } from "@/components/app/install";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/profile";
 import { getCommunitySnapshot } from "@/lib/community";
@@ -19,6 +20,7 @@ export default async function Home() {
 
   return (
     <div className="space-y-12">
+      {profile && <InstallBanner />}
       {/* Welcome */}
       <section className="pt-4 text-center sm:pt-10">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-hover">4 Pottery</p>

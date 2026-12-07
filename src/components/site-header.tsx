@@ -9,6 +9,7 @@ import { unreadCount } from "@/lib/notifications";
 import { openFeedbackCount, openReportCount } from "@/lib/moderation-server";
 import { type MenuItem, PrimaryLinks, SiteMenu } from "@/components/site-menu";
 import { signOut } from "@/app/auth/actions";
+import { AppBack } from "@/components/app/install";
 import logo from "../../public/brand/4pottery-logo.png";
 
 export async function SiteHeader() {
@@ -31,6 +32,7 @@ export async function SiteHeader() {
         { href: `/u/${profile.username}`, label: "Your profile" },
         ...(admin ? [{ href: reported ? "/admin/reports" : feedback ? "/admin/feedback" : pending ? "/admin/review" : "/admin", label: "Admin", badge: pending + reported + feedback, gold: true }] : []),
         { href: "/tutorial", label: "Tutorial", divider: true },
+        { href: "/app", label: "Get the app", webOnly: true },
         { href: "/feedback", label: "Feedback", withFrom: true },
         { href: "/settings", label: "Settings" },
       ]
@@ -38,15 +40,17 @@ export async function SiteHeader() {
         { href: "/catalogue", label: "Catalogue", primary: true },
         { href: "/tutorial", label: "Tutorial", primary: true },
         { href: "/collections", label: "Collections", divider: true },
+        { href: "/app", label: "Get the app", webOnly: true },
         { href: "/feedback", label: "Feedback and contact", withFrom: true },
         { href: "/sign-in", label: "Sign in", divider: true },
         { href: "/sign-up", label: "Create an account" },
       ];
 
   return (
-    <header className="sticky top-0 z-10 print:hidden bg-brand-dark text-white pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 print:hidden bg-brand-dark text-white pt-[env(safe-area-inset-top)] standalone:pt-[calc(env(safe-area-inset-top)+14px)]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 whitespace-nowrap px-2 py-2.5 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-3 sm:px-6">
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <AppBack />
           <a href="https://4pottery.ca" aria-label="4 Pottery website" className="shrink-0">
             <Image src={logo} alt="4 Pottery" priority className="h-7 w-auto shrink-0 min-[380px]:h-8 sm:h-10" />
           </a>

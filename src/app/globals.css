@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Only when opened as the installed app (from the home screen). */
+@custom-variant standalone {
+  @media (display-mode: standalone) { @slot; }
+  /* Set by AppSetup from navigator.standalone too (older iPhones). */
+  &:where([data-app="installed"], [data-app="installed"] *) { @slot; }
+}
+
 :root {
   /* 4 Pottery brand colours (from the 4pottery.ca theme) */
   --background: #f6f5f0;
