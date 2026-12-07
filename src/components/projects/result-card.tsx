@@ -11,7 +11,7 @@ import { SaveButton } from "@/components/saved/save-button";
 export function ResultCard({ r, save }: { r: Result; save?: SaveInfo | null }) {
   return (
     <div className="relative">
-      <Link href={`/projects/${r.project.id}#step-${r.stepId}`} className="group block">
+      <Link href={`/projects/${r.project.id}`} className="group block">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-brand-soft">
           {r.photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- storage URLs
