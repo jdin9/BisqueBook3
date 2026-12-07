@@ -95,16 +95,61 @@ export function AppBack() {
   );
 }
 
-const ShareIcon = () => (
-  <svg viewBox="0 0 24 24" className="inline size-5 -translate-y-0.5" aria-label="Share" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3v12" /><path d="m8 7 4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+const Icon = ({ children, label }: { children: React.ReactNode; label: string }) => (
+  <svg viewBox="0 0 24 24" className="mx-0.5 inline size-5 -translate-y-0.5" role="img" aria-label={label} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    {children}
   </svg>
 );
+const ShareIcon = () => <Icon label="Share"><path d="M12 3v12" /><path d="m8 7 4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></Icon>;
+const MoreIcon = () => <Icon label="More (•••)"><circle cx="5" cy="12" r="1.2" fill="currentColor" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /><circle cx="19" cy="12" r="1.2" fill="currentColor" /></Icon>;
 
-/** How to install on this device: a button where the browser allows it, steps otherwise. */
-export function InstallSteps() {
+function IphoneSteps() {
+  return (
+    <div className="space-y-3" data-steps="ios">
+      <ol className="list-decimal space-y-3 pl-5">
+        <li>Open <strong>mudroom.4pottery.ca</strong> in <strong>Safari</strong> (Chrome works too).</li>
+        <li>
+          Tap <MoreIcon /> at the bottom right, then <strong>Share</strong> <ShareIcon />
+          <span className="block text-sm text-muted">On older iPhones, tap the Share button <ShareIcon /> at the bottom of the screen. On an iPad it&apos;s at the top.</span>
+        </li>
+        <li>
+          Tap <strong>Add to Home Screen</strong>.
+          <span className="block text-sm text-muted">Don&apos;t see it? Tap <strong>View More</strong> (or scroll down) to find it.</span>
+        </li>
+        <li>Leave <strong>Open as Web App</strong> on if you see it, then tap <strong>Add</strong>.</li>
+      </ol>
+      <p className="text-sm text-muted">The Mudroom is now on your home screen. Open it from there from now on.</p>
+    </div>
+  );
+}
+
+function AndroidSteps({ canPrompt, onInstall }: { canPrompt: boolean; onInstall: () => void }) {
+  return (
+    <div className="space-y-3" data-steps="android">
+      {canPrompt && (
+        <div className="space-y-2">
+          <button type="button" className="btn-primary" onClick={onInstall} data-install-button>Install the app</button>
+          <p className="text-sm text-muted">Or do it yourself:</p>
+        </div>
+      )}
+      <ol className="list-decimal space-y-3 pl-5">
+        <li>Open <strong>mudroom.4pottery.ca</strong> in <strong>Chrome</strong>.</li>
+        <li>Tap the menu <strong>⋮</strong> at the top right.</li>
+        <li>Tap <strong>Add to Home screen</strong> (on some phones it says <strong>Install app</strong>).</li>
+        <li>Tap <strong>Install</strong>.</li>
+      </ol>
+      <p className="text-sm text-muted">
+        Using Samsung Internet? Tap the menu <strong>☰</strong> at the bottom, then <strong>Add page to</strong>, then <strong>Home screen</strong>.
+      </p>
+    </div>
+  );
+}
+
+/** How to install: iPhone and Android tabs, opening on this device's; a QR code on computers. */
+export function InstallSteps({ qr }: { qr?: string }) {
   const { ready, installed, canPrompt, platform, install } = useInstall();
   const [done, setDone] = useState(false);
+  const [picked, setPicked] = useState<"ios" | "android" | null>(null);
   if (!ready) return <div className="card h-40 animate-pulse" aria-hidden />;
 
   if (installed || done) {
@@ -116,42 +161,41 @@ export function InstallSteps() {
     );
   }
 
-  if (canPrompt) {
-    return (
-      <div className="card space-y-3" data-install="prompt">
-        <p className="text-muted">Adds the Mudroom to your {platform === "desktop" ? "computer" : "home screen"}, so it opens like any other app.</p>
-        <button type="button" className="btn-primary" onClick={async () => setDone(await install())}>Install the app</button>
-      </div>
-    );
-  }
-
+  const tab = picked ?? (platform === "android" ? "android" : "ios");
+  const tabs = [["ios", "iPhone / iPad"], ["android", "Android"]] as const;
   return (
-    <div className="card space-y-4" data-install={platform}>
-      {platform === "ios" && (
-        <>
-          <ol className="list-decimal space-y-3 pl-5">
-            <li>Tap the Share button <ShareIcon /> at the bottom of Safari (at the top on an iPad, or in Chrome&apos;s address bar).</li>
-            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-            <li>Tap <strong>Add</strong>. The Mudroom is now on your home screen.</li>
-          </ol>
-          <p className="text-sm text-muted">Don&apos;t see &ldquo;Add to Home Screen&rdquo;? Tap <strong>Edit Actions</strong> at the bottom of that list to add it.</p>
-        </>
-      )}
-      {platform === "android" && (
-        <ol className="list-decimal space-y-3 pl-5">
-          <li>Tap the menu <strong>⋮</strong> at the top right of Chrome.</li>
-          <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
-          <li>Tap <strong>Install</strong>. The Mudroom is now with your apps.</li>
-        </ol>
-      )}
+    <div className="space-y-4" data-install={canPrompt ? "prompt" : platform}>
       {platform === "in-app-browser" && (
-        <p>This page opened inside another app, which can&apos;t install it. Open it in Safari (iPhone) or Chrome (Android) using the menu at the top, then come back to this page.</p>
+        <p role="alert" className="rounded-lg bg-gold/25 px-4 py-3 text-sm">
+          This page opened inside another app (like Instagram or Facebook), which can&apos;t add it to your home screen.
+          Use that app&apos;s menu to <strong>open it in Safari</strong> (iPhone) or <strong>Chrome</strong> (Android), then follow the steps below.
+        </p>
       )}
+      {platform === "desktop" && qr && (
+        <div className="card flex flex-col items-center gap-4 sm:flex-row" data-install-qr>
+          <div className="size-36 shrink-0 [&_svg]:size-full" aria-label="QR code for mudroom.4pottery.ca/app" role="img"
+            dangerouslySetInnerHTML={{ __html: qr }} />
+          <div className="space-y-1 text-center sm:text-left">
+            <p className="font-semibold">On a computer? Scan this with your phone&apos;s camera.</p>
+            <p className="text-sm text-muted">It opens this page on your phone, ready to add to your home screen.</p>
+          </div>
+        </div>
+      )}
+      <div className="card space-y-4">
+        <div role="tablist" aria-label="Your phone" className="flex gap-1 rounded-full bg-brand-soft p-1">
+          {tabs.map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setPicked(k)}
+              className={`flex-1 rounded-full px-3 py-2 text-sm font-semibold transition ${tab === k ? "bg-surface text-brand-dark shadow-sm" : "text-muted hover:text-foreground"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel">
+          {tab === "ios" ? <IphoneSteps /> : <AndroidSteps canPrompt={canPrompt} onInstall={async () => setDone(await install())} />}
+        </div>
+      </div>
       {platform === "desktop" && (
-        <>
-          <p>The app is made for phones. Open <strong>mudroom.4pottery.ca/app</strong> on your phone to install it.</p>
-          <p className="text-sm text-muted">On a computer, Chrome and Edge can install it too: look for the install icon at the right of the address bar.</p>
-        </>
+        <p className="text-sm text-muted">Chrome and Edge on a computer can install it too: look for the install icon at the right of the address bar.</p>
       )}
     </div>
   );
