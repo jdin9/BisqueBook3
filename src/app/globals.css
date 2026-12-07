@@ -41,6 +41,14 @@ body {
   color: var(--foreground);
 }
 
+/* In the installed app, iPhone fades the page's base colour in under the clock.
+   Make that base green (like the header) so it reads as one green bar, not a
+   cream fog; the body keeps the cream page colour. Also colours pull-to-bounce. */
+@media (display-mode: standalone) {
+  html { background-color: var(--brand-dark); }
+}
+html[data-app="installed"] { background-color: var(--brand-dark); }
+
 /* Shared form styles */
 @layer components {
   .field-label {
