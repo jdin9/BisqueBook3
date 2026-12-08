@@ -10,7 +10,6 @@ import { getProject, heroPhoto, refLabel } from "@/lib/projects";
 
 const W = 1080;
 const H = 1350;
-const PHOTO = 1010;
 const GREEN = "#1a3a2c";
 const GOLD = "#c5b675";
 
@@ -56,25 +55,27 @@ export async function GET(_req: Request, { params }: RouteContext<"/projects/[id
   return new ImageResponse(
     (
       <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: GREEN, color: "white", fontFamily: "Assistant" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- rendered to a PNG, not a page */}
-        <img src={photo} alt="" width={W} height={PHOTO} style={{ width: W, height: PHOTO, objectFit: "cover" }} />
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "30px 48px 32px" }}>
+        {/* The photo fills whatever the text below leaves. */}
+        <div style={{ flex: 1, display: "flex", backgroundImage: `url(${photo})`, backgroundSize: "cover", backgroundPosition: "center" }} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 30, padding: "30px 48px 34px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ fontSize: 26, color: GOLD, letterSpacing: 3, textTransform: "uppercase", fontWeight: 700 }}>{layerLine}</div>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 24 }}>
+              <div style={{ fontSize: 26, color: GOLD, letterSpacing: 3, textTransform: "uppercase", fontWeight: 700 }}>{layerLine}</div>
+              <div style={{ fontSize: 32, fontWeight: 700, color: GOLD }}>{`@${project.owner.username}`}</div>
+            </div>
             <div style={{ fontSize: size, fontWeight: 700, lineHeight: 1.2, lineClamp: 2, display: "block" }}>
               {glazes || "Glazes not logged"}
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- rendered to a PNG, not a page */}
               <img src={await logo} alt="" width={102} height={60} style={{ width: 102, height: 60 }} />
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{ fontSize: 32, fontWeight: 700, fontFamily: "Merriweather Sans" }}>The Mudroom</div>
-                <div style={{ fontSize: 20, color: "#cfdcd5" }}>mudroom.4pottery.ca</div>
+                <div style={{ fontSize: 22, color: "#cfdcd5" }}>Where potters share how their glazes fire · mudroom.4pottery.ca</div>
               </div>
             </div>
-            <div style={{ fontSize: 34, fontWeight: 700, color: GOLD }}>{`@${project.owner.username}`}</div>
           </div>
         </div>
       </div>
