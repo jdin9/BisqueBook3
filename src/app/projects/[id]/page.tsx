@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ShareImage } from "@/components/projects/share-image";
+import { siteOrigin } from "@/lib/origin";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
@@ -37,6 +39,15 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const results = firingResults(project);
   const unfired = project.steps.filter((s) => s.kind === "glaze" && s.glaze && !results.some((r) => r.layers.includes(s)));
   const owner = project.owner;
+  // The caption to go with a shared picture of the piece.
+  const layers = project.steps.filter((s) => s.kind === "glaze" && s.glaze);
+  const shareCaption = [
+    layers.length
+      ? `${glazeList(layers.map((l) => l.glaze!))} (${layers.length} ${layers.length === 1 ? "layer" : "layers"})`
+      : project.title,
+    `By @${owner.username} on The Mudroom by 4 Pottery`,
+    `${await siteOrigin()}/projects/${project.id}`,
+  ].join("\n");
   const [inKiln, kilnProblems, studios] = isOwner
     ? await Promise.all([loadsForProject(project.id), problemsForProject(project.id), myStudios(project.owner.id)])
     : [[], [], []];
@@ -160,6 +171,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             </Link>
             {complete && project.completed_at && (
               <p className="text-xs text-muted">Completed {formatDate(project.completed_at.slice(0, 10))}</p>
+            )}
+            {viewer && hero && (
+              <div className="pt-1">
+                <ShareImage projectId={project.id} fileName={`mudroom-${project.id.slice(0, 8)}.png`} caption={shareCaption} />
+              </div>
             )}
           </div>
 
