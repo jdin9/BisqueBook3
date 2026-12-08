@@ -44,10 +44,11 @@ export function ShareImage({ projectId, fileName, caption }: { projectId: string
 
   async function share() {
     if (!file) return;
-    // Instagram ignores text sent with a picture: the caption goes on the clipboard to paste.
+    // The picture goes on its own: with any text attached, phones leave Instagram
+    // and Facebook out of the share sheet. The caption goes on the clipboard to paste.
     await copyCaption();
     try {
-      await navigator.share({ files: [file], text: caption });
+      await navigator.share({ files: [file] });
     } catch { /* closed the share sheet */ }
   }
 
