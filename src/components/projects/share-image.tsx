@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * "Share image": makes the piece's social media picture, shows it, and opens
+ * "Share to socials": makes the piece's social media picture, shows it, and opens
  * the phone's share sheet (Instagram, Facebook, Messages...) with it ready to
  * post. Where sharing files isn't possible (most computers), it downloads.
  */
@@ -55,7 +55,7 @@ export function ShareImage({ projectId, fileName, caption }: { projectId: string
   if (!open) {
     return (
       <button type="button" className="btn-secondary text-sm" onClick={() => setOpen(true)} data-share-image>
-        Share image
+        Share to socials
       </button>
     );
   }
