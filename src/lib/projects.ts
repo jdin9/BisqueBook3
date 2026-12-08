@@ -468,3 +468,58 @@ export async function clayWithoutColour(project: Pick<Project, "clay">): Promise
   const { data } = await supabase.from("clay_bodies").select("colours").eq("id", project.clay.id).maybeSingle();
   return data && data.colours.length === 0 ? { label: refLabel(project.clay) } : null;
 }
+
+export type ShareCard = {
+  id: string;
+  title: string;
+  photo: string | null;
+  /** Glazes in layer order (a glaze layered twice shows twice). */
+  glazes: CatalogRef[];
+  owner: Person;
+};
+
+/** Pieces by id, in the order given, with their main photo and glaze layers (Admin → Socials). */
+export async function shareCards(ids: string[]): Promise<ShareCard[]> {
+  const ok = ids.filter((id) => UUID.test(id));
+  if (!ok.length || !isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("projects")
+    .select(`id, title,
+      owner:profiles!projects_owner_id_fkey(${PERSON}),
+      hero:step_photos!projects_hero_photo_fkey(url),
+      photos:step_photos!step_photos_project_id_fkey(url, created_at),
+      steps:project_steps(kind, happened_on, created_at, glaze:glazes(${REF}))`)
+    .in("id", ok)
+    .order("created_at", { referencedTable: "photos", ascending: false })
+    .limit(1, { referencedTable: "photos" });
+  type Raw = {
+    id: string; title: string; owner: Person; hero: { url: string } | null; photos: { url: string }[];
+    steps: { kind: string; happened_on: string; created_at: string; glaze: RawRef | null }[];
+  };
+  const byId = new Map(((data ?? []) as unknown as Raw[]).map((r) => [r.id, r]));
+  return ok.flatMap((id) => {
+    const r = byId.get(id);
+    if (!r) return [];
+    const layers = r.steps
+      .filter((s) => s.kind === "glaze" && s.glaze)
+      .sort((a, b) => a.happened_on.localeCompare(b.happened_on) || a.created_at.localeCompare(b.created_at));
+    return [{
+      id: r.id,
+      title: r.title,
+      photo: r.hero?.url ?? r.photos[0]?.url ?? null,
+      glazes: layers.map((s) => toRef(s.glaze)!),
+      owner: r.owner,
+    }];
+  });
+}
+
+/** The caption to go with a shared picture of a piece: glazes and layers, who made it, the link. */
+export function shareCaption(p: { id: string; title: string; glazes: CatalogRef[]; username: string }, origin: string) {
+  const n = p.glazes.length;
+  return [
+    n ? `${glazeList(p.glazes)} (${n} ${n === 1 ? "layer" : "layers"})` : p.title,
+    `By @${p.username} on The Mudroom by 4 Pottery`,
+    `${origin}/projects/${p.id}`,
+  ].join("\n");
+}

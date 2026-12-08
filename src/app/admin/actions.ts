@@ -420,3 +420,29 @@ export async function setFeedbackStatus(formData: FormData): Promise<void> {
   revalidatePath("/", "layout");
   redirect(`/admin/feedback${status === "done" ? "?done=1" : "?tab=done&reopened=1"}`);
 }
+
+// ---------------------------------------------------------------------------
+// Socials: mark a piece shared or rejected (or undo), so it's no longer suggested
+// ---------------------------------------------------------------------------
+
+export async function setSocialPick(formData: FormData): Promise<void> {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("project_id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const tab = String(formData.get("tab") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (status === "shared" || status === "rejected") {
+    await supabase.from("social_picks").upsert(
+      { project_id: id, status, decided_by: user?.id ?? null, decided_at: new Date().toISOString() },
+      { onConflict: "project_id" },
+    );
+  } else if (status === "undo") {
+    await supabase.from("social_picks").delete().eq("project_id", id);
+  }
+  revalidatePath("/admin/socials");
+  revalidatePath(`/projects/${id}`);
+  const back = formData.get("back");
+  if (back === "project") redirect(`/projects/${id}`);
+  redirect(`/admin/socials${tab === "shared" || tab === "rejected" ? `?tab=${tab}` : ""}`);
+}

@@ -9,9 +9,10 @@ import { catalogHref } from "@/lib/catalog";
 import { SubmitButton } from "@/components/form-bits";
 import { Timeline, formatDate } from "@/components/projects/timeline";
 import { getCurrentProfile } from "@/lib/profile";
-import { firingResults, getProject, glazeList, heroPhoto, refLabel } from "@/lib/projects";
+import { firingResults, getProject, glazeList, heroPhoto, refLabel, shareCaption } from "@/lib/projects";
 import { completeProject, reopenProject, setReadyToFire } from "@/app/projects/actions";
 import { removeFromKilnLoad } from "@/app/studios/actions";
+import { setSocialPick } from "@/app/admin/actions";
 import { ReportButton } from "@/components/moderation/report-button";
 import { loadsForProject, myStudios, problemsForProject } from "@/lib/studios";
 import { problemList } from "@/lib/kiln-problems";
@@ -39,21 +40,23 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const results = firingResults(project);
   const unfired = project.steps.filter((s) => s.kind === "glaze" && s.glaze && !results.some((r) => r.layers.includes(s)));
   const owner = project.owner;
-  // The caption to go with a shared picture of the piece.
-  const layers = project.steps.filter((s) => s.kind === "glaze" && s.glaze);
-  const shareCaption = [
-    layers.length
-      ? `${glazeList(layers.map((l) => l.glaze!))} (${layers.length} ${layers.length === 1 ? "layer" : "layers"})`
-      : project.title,
-    `By @${owner.username} on The Mudroom by 4 Pottery`,
-    `${await siteOrigin()}/projects/${project.id}`,
-  ].join("\n");
+  const shareText = shareCaption({
+    id: project.id, title: project.title, username: owner.username,
+    glazes: project.steps.flatMap((s) => (s.kind === "glaze" && s.glaze ? [s.glaze] : [])),
+  }, await siteOrigin());
   const [inKiln, kilnProblems, studios] = isOwner
     ? await Promise.all([loadsForProject(project.id), problemsForProject(project.id), myStudios(project.owner.id)])
     : [[], [], []];
   // Admins sharing this piece on 4 Pottery's socials: whether its photos may be used.
   const sharing = viewer && !isOwner && (await isAdmin())
-    ? { photosOk: !!(await (await createClient()).from("profiles").select("photos_for_ads").eq("id", owner.id).maybeSingle()).data?.photos_for_ads }
+    ? await (async () => {
+      const supabase = await createClient();
+      const [{ data: prof }, { data: pick }] = await Promise.all([
+        supabase.from("profiles").select("photos_for_ads").eq("id", owner.id).maybeSingle(),
+        supabase.from("social_picks").select("status").eq("project_id", project.id).maybeSingle(),
+      ]);
+      return { photosOk: !!prof?.photos_for_ads, pick: (pick?.status ?? null) as "shared" | "rejected" | null };
+    })()
     : null;
   const offerReady = isOwner && studios.length > 0 && project.status === "in_progress" && inKiln.length === 0;
   // Marks from before studios were picked have none: they're for every studio.
@@ -174,7 +177,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             )}
             {viewer && hero && (
               <div className="pt-1">
-                <ShareImage projectId={project.id} fileName={`mudroom-${project.id.slice(0, 8)}.png`} caption={shareCaption} />
+                <ShareImage projectId={project.id} fileName={`mudroom-${project.id.slice(0, 8)}.png`} caption={shareText} />
               </div>
             )}
           </div>
@@ -322,6 +325,26 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               ? "✓ They allow their photos in 4 Pottery's posts and ads."
               : "✗ They haven't allowed their photos in 4 Pottery's posts and ads. Ask them first."}
           </p>
+          <div className="flex flex-wrap items-center gap-3 pt-1" data-social-pick={sharing.pick ?? "none"}>
+            {sharing.pick && <span className="font-semibold">{sharing.pick === "shared" ? "✓ Marked shared" : "Rejected for socials"}</span>}
+            {sharing.pick !== "shared" && (
+              <form action={setSocialPick}>
+                <input type="hidden" name="project_id" value={project.id} />
+                <input type="hidden" name="status" value="shared" />
+                <input type="hidden" name="back" value="project" />
+                <SubmitButton className="btn-secondary text-sm" pendingText="…">Mark shared</SubmitButton>
+              </form>
+            )}
+            {sharing.pick && (
+              <form action={setSocialPick}>
+                <input type="hidden" name="project_id" value={project.id} />
+                <input type="hidden" name="status" value="undo" />
+                <input type="hidden" name="back" value="project" />
+                <SubmitButton className="text-sm text-muted hover:text-foreground" pendingText="…">Undo</SubmitButton>
+              </form>
+            )}
+            <Link href="/admin/socials" className="text-sm text-brand hover:underline">Admin → Socials</Link>
+          </div>
         </section>
       )}
 
