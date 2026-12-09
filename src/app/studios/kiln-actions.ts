@@ -222,3 +222,16 @@ export async function deleteFiringPhoto(formData: FormData): Promise<void> {
   revalidatePath(logPath(cid, lid));
   redirect(`${logPath(cid, lid)}?tab=log#photos`);
 }
+
+/** Leaves a fired load out of the kiln stats (ended early / not a real firing), or counts it again. */
+export async function setLoadStats(formData: FormData): Promise<void> {
+  const cid = id(formData, "collection_id");
+  const lid = id(formData, "load_id");
+  const { supabase } = await requireMember(logPath(cid, lid));
+  const v = String(formData.get("stats_excluded") ?? "");
+  const value = v === "ended_early" || v === "not_real" ? v : null;
+  const { error } = await supabase.rpc("set_kiln_load_stats", { p_load: lid, p_excluded: value });
+  revalidatePath(logPath(cid, lid));
+  revalidatePath(`/collections/${cid}/kilns`);
+  redirect(`${logPath(cid, lid)}?${error ? "stats_error=1" : "stats_saved=1"}`);
+}

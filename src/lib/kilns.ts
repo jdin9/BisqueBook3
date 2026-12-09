@@ -71,6 +71,8 @@ export async function kilnFiringCounts(kilns: StudioKiln[]): Promise<Record<stri
     .select("kiln_id, fired_on")
     .in("kiln_id", kilns.map((k) => k.id))
     .eq("status", "fired")
+    // A load that wasn't a real firing doesn't count; one ended early does (the kiln ran).
+    .or("stats_excluded.is.null,stats_excluded.neq.not_real")
     .limit(10000);
   const out: Record<string, { total: number; sinceElements: number }> = {};
   for (const k of kilns) out[k.id] = { total: 0, sinceElements: 0 };
@@ -220,6 +222,8 @@ export type FiringStat = {
   /** Start to shut-off, in minutes (only when both times are known). */
   minutes: number | null;
   afterElements: boolean;
+  /** Left out of the trend and averages (ended early, or not a real firing). */
+  excluded: "ended_early" | "not_real" | null;
 };
 
 export type KilnHealth = {
@@ -235,7 +239,7 @@ export async function kilnHealth(kilns: StudioKiln[]): Promise<Record<string, Ki
   const supabase = await createClient();
   const { data: loads } = await supabase
     .from("kiln_loads")
-    .select("id, name, kiln_id, firing_type, cone, fired_on")
+    .select("id, name, kiln_id, firing_type, cone, fired_on, stats_excluded")
     .in("kiln_id", kilns.map((k) => k.id))
     .eq("status", "fired")
     .order("fired_on")
@@ -281,6 +285,7 @@ export async function kilnHealth(kilns: StudioKiln[]): Promise<Record<string, Ki
         toPeak: peak && start ? Math.round((peak.at - start) / 60000) : null,
         minutes: start && shut ? Math.max(0, Math.round((Date.parse(shut.at) - start) / 60000)) : null,
         afterElements: !k.elements_replaced_on || l.fired_on! >= k.elements_replaced_on,
+        excluded: l.stats_excluded ?? null,
       });
     }
     out[k.id] = { firings, unit: units.celsius > units.fahrenheit ? "celsius" : "fahrenheit", verdict: verdict(firings) };
@@ -296,7 +301,7 @@ function verdict(firings: FiringStat[]): KilnHealth["verdict"] {
   const notes: string[] = [];
   let watch = false;
   for (const type of ["glaze", "bisque"] as const) {
-    const rated = firings.filter((f) => f.firing_type === type && f.afterElements && f.rateF !== null);
+    const rated = firings.filter((f) => f.firing_type === type && f.afterElements && f.rateF !== null && !f.excluded);
     if (rated.length < 6) continue;
     const avg = (xs: FiringStat[]) => xs.reduce((s, f) => s + f.rateF!, 0) / xs.length;
     const early = avg(rated.slice(0, 3));

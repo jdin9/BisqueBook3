@@ -70,10 +70,18 @@ export type KilnLoad = Omit<FiringPreset, "collection_id"> & {
   status: "loading" | "fired";
   fired_on: string | null;
   created_at: string;
+  /** Left out of the kiln stats: ended early (still counts for the elements) or not a real firing. */
+  stats_excluded: StatsExcluded | null;
   pieces: number;
 };
 
-const LOAD = "id, collection_id, preset_id, kiln_id, fullness, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at";
+export type StatsExcluded = "ended_early" | "not_real";
+export const STATS_EXCLUDED: Record<StatsExcluded, string> = {
+  ended_early: "Ended early",
+  not_real: "Not a real firing",
+};
+
+const LOAD = "id, collection_id, preset_id, kiln_id, fullness, name, firing_type, cone, temperature, temperature_unit, atmosphere, kiln_type, schedule_notes, status, fired_on, created_at, stats_excluded";
 
 /** A studio's kiln loads: those being loaded first, then fired ones, newest first. */
 export async function kilnLoads(collectionId: string): Promise<KilnLoad[]> {
@@ -335,4 +343,56 @@ export async function myStudios(userId: string): Promise<{ id: string; name: str
     ...((owned ?? []) as { id: string; name: string }[]),
   ];
   return [...new Map(all.map((s) => [s.id, { id: s.id, name: s.name }])).values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ---------------------------------------------------------------------------
+// Open firings, for the home page
+// ---------------------------------------------------------------------------
+
+export type OpenFiring = {
+  id: string;
+  name: string;
+  collection_id: string;
+  studio: string;
+  pieces: number;
+  /** When the firing log's first entry was made: the kiln is on. Null while it's still being loaded. */
+  startedAt: string | null;
+  /** The log's latest entry. */
+  lastAt: string | null;
+};
+
+/** Kiln loads not fired yet in the studios someone runs (owner or manager), firing ones first. */
+export async function openFirings(userId: string): Promise<OpenFiring[]> {
+  const supabase = await createClient();
+  const [{ data: owned }, { data: edits }] = await Promise.all([
+    supabase.from("collections").select("id").eq("owner_id", userId).eq("is_studio", true),
+    supabase.from("collection_editors").select("collection_id").eq("user_id", userId),
+  ]);
+  const ids = [...new Set([...(owned ?? []).map((c) => c.id), ...(edits ?? []).map((e) => e.collection_id)])];
+  if (!ids.length) return [];
+  const { data: loads } = await supabase
+    .from("kiln_loads")
+    .select("id, name, collection_id, created_at, collections!inner(name, is_studio), kiln_load_items(count)")
+    .in("collection_id", ids)
+    .eq("status", "loading")
+    .eq("collections.is_studio", true)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  type Row = { id: string; name: string; collection_id: string; created_at: string; collections: { name: string }; kiln_load_items: { count: number }[] };
+  const rows = (loads ?? []) as unknown as Row[];
+  if (!rows.length) return [];
+  const { data: events } = await supabase
+    .from("kiln_load_events").select("load_id, at").in("load_id", rows.map((r) => r.id)).order("at").limit(5000);
+  const span = new Map<string, { first: string; last: string }>();
+  for (const e of events ?? []) {
+    const s = span.get(e.load_id);
+    span.set(e.load_id, { first: s?.first ?? e.at, last: e.at });
+  }
+  return rows
+    .map((r) => ({
+      id: r.id, name: r.name, collection_id: r.collection_id, studio: r.collections.name,
+      pieces: r.kiln_load_items[0]?.count ?? 0,
+      startedAt: span.get(r.id)?.first ?? null, lastAt: span.get(r.id)?.last ?? null,
+    }))
+    .sort((a, b) => Number(!!b.startedAt) - Number(!!a.startedAt) || (b.lastAt ?? "").localeCompare(a.lastAt ?? ""));
 }

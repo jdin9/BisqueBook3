@@ -7,6 +7,8 @@ import { ResultCard } from "@/components/projects/result-card";
 import { catalogueResults, recentResults } from "@/lib/projects";
 import { followingIds } from "@/lib/follows";
 import { saveInfo } from "@/lib/saved";
+import { openFirings } from "@/lib/studios";
+import { KILN_TZ, formatTime } from "@/lib/kilns";
 
 export default async function Home() {
   const [profile, { memberCount, recentMembers }, fresh] = await Promise.all([
@@ -14,13 +16,42 @@ export default async function Home() {
     getCommunitySnapshot(),
     recentResults(12),
   ]);
-  const follows = await followingIds(profile?.id);
+  const [follows, firings] = await Promise.all([
+    followingIds(profile?.id),
+    profile ? openFirings(profile.id) : Promise.resolve([]),
+  ]);
   const followed = follows.length ? await catalogueResults({ potters: follows }, { limit: 4 }) : [];
   const save = await saveInfo(profile?.id, [...fresh, ...followed].map((r) => r.stepId));
 
   return (
     <div className="space-y-12">
       {profile && <InstallBanner />}
+      {/* Kiln loads not fired yet, for studio owners and managers: one tap to the log. */}
+      {firings.length > 0 && (
+        <section className="space-y-2 pt-2" data-open-firings>
+          {firings.map((f) => {
+            const day = (iso: string | Date) => new Date(iso).toLocaleDateString("en-CA", { timeZone: KILN_TZ });
+            const sameDay = (iso: string) => day(iso) === day(new Date());
+            return (
+              <Link key={f.id} href={`/collections/${f.collection_id}/kiln/${f.id}${f.startedAt ? "?tab=log" : ""}`} data-open-firing={f.name}
+                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 transition ${f.startedAt ? "border-orange-300 bg-orange-50 hover:bg-orange-100" : "border-line bg-surface hover:bg-brand-soft/50"}`}>
+                <span className="text-2xl" aria-hidden>{f.startedAt ? "🔥" : "🧺"}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">
+                    {f.startedAt ? "Firing now" : "Being loaded"}: {f.name}
+                  </span>
+                  <span className="block truncate text-sm text-muted">
+                    {f.studio} · {f.pieces} {f.pieces === 1 ? "piece" : "pieces"}
+                    {f.startedAt && ` · started ${formatTime(f.startedAt, !sameDay(f.startedAt))}`}
+                    {f.lastAt && f.lastAt !== f.startedAt && ` · last entry ${formatTime(f.lastAt, !sameDay(f.lastAt))}`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-brand">{f.startedAt ? "Update the log →" : "Open →"}</span>
+              </Link>
+            );
+          })}
+        </section>
+      )}
       {/* Welcome */}
       <section className="pt-4 text-center sm:pt-10">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-hover">4 Pottery</p>

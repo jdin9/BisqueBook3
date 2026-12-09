@@ -12,7 +12,7 @@ import { PhotoField } from "@/components/projects/photo-field";
 import { FiringChart } from "@/components/studios/kiln-charts";
 import { SubmitButton } from "@/components/form-bits";
 import { type Unit, unitSign, CONE_RESULTS, EVENT_LABELS, FULLNESS, firingLog, formatDay, formatDuration, formatTime, fullnessLabel, studioKilns } from "@/lib/kilns";
-import { deleteCone, deleteFiringPhoto, deleteLogEntry, setLoadKiln } from "@/app/studios/kiln-actions";
+import { deleteCone, deleteFiringPhoto, deleteLogEntry, setLoadKiln, setLoadStats } from "@/app/studios/kiln-actions";
 import { ConeForm, FiringPhotoForm, LogEntryForm } from "@/components/studios/firing-log-forms";
 
 export const metadata: Metadata = { title: "Kiln load" };
@@ -130,6 +130,29 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
               {load.fullness !== null && <> · {fullnessLabel(load.fullness).toLowerCase()}</>}
             </span>
           </p>
+          {!loading && (
+            <form action={setLoadStats} className="mt-3 flex flex-wrap items-center gap-2 text-sm" data-load-stats={load.stats_excluded ?? "counted"}>
+              <input type="hidden" name="collection_id" value={c.id} />
+              <input type="hidden" name="load_id" value={load.id} />
+              <label htmlFor="stats_excluded" className="text-muted">Kiln stats:</label>
+              <select id="stats_excluded" name="stats_excluded" defaultValue={load.stats_excluded ?? ""} className="field-input w-auto py-1.5 text-sm">
+                <option value="">Count this firing</option>
+                <option value="ended_early">Leave out: ended early</option>
+                <option value="not_real">Leave out: not a real firing</option>
+              </select>
+              <SubmitButton className="btn-secondary px-3 py-1.5 text-sm" pendingText="Saving…">Save</SubmitButton>
+            </form>
+          )}
+          {sp.stats_saved && (
+            <p role="status" className="mt-2 text-sm text-emerald-800">
+              {load.stats_excluded === "ended_early"
+                ? "Saved. Left out of Kiln health (it still counts as a firing for the elements)."
+                : load.stats_excluded === "not_real"
+                  ? "Saved. Left out of Kiln health and the firing counts. The pieces keep the firing on their timelines."
+                  : "Saved. This firing counts in the kiln stats."}
+            </p>
+          )}
+          {sp.stats_error && <p role="alert" className="mt-2 text-sm text-red-700">Couldn&apos;t save that. Please try again.</p>}
         </div>
         <form action={deleteKilnLoad}>
           <input type="hidden" name="collection_id" value={c.id} />

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/profile";
 import { collectionRole, getCollection } from "@/lib/collections";
+import { STATS_EXCLUDED } from "@/lib/studios";
 import { formatDuration, fromF, kilnFiringCounts, rateIn, kilnHealth, kilnSummary, studioKilns, unitSign } from "@/lib/kilns";
 import { KilnHealthChart } from "@/components/studios/kiln-charts";
 import { formatDate } from "@/components/projects/timeline";
@@ -75,7 +76,7 @@ export default async function Kilns({ params, searchParams }: PageProps<"/collec
             const h = health[k.id];
             const u = unitSign(h.unit);
             const deg = (f: number | null) => (f === null ? null : `${Math.round(fromF(f, h.unit))}${u}`);
-            const rated = h.firings.filter((f) => f.rateF !== null);
+            const rated = h.firings.filter((f) => f.rateF !== null && !f.excluded);
             const tone = h.verdict.level === "watch" ? "bg-amber-50 text-amber-900" : h.verdict.level === "ok" ? "bg-emerald-50 text-emerald-900" : "bg-brand-soft/60 text-muted";
             return (
               <div key={k.id} className="card space-y-4" data-health={k.name}>
@@ -111,7 +112,12 @@ export default async function Kilns({ params, searchParams }: PageProps<"/collec
                           <tr key={f.id}>
                             <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(f.fired_on)}</td>
                             <td className="pr-3"><Link href={`/collections/${c.id}/kiln/${f.id}?tab=log`} className="hover:underline">{f.name}</Link>
-                              <span className="text-muted"> · {f.firing_type}{f.cone ? `, cone ${f.cone}` : ""}</span></td>
+                              <span className="text-muted"> · {f.firing_type}{f.cone ? `, cone ${f.cone}` : ""}</span>
+                              {f.excluded && (
+                                <span className="ml-1.5 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-muted" data-excluded={f.excluded}>
+                                  Left out: {STATS_EXCLUDED[f.excluded].toLowerCase()}
+                                </span>
+                              )}</td>
                             <td className="pr-3 tabular-nums">{f.rateF !== null ? `${Math.round(rateIn(f.rateF, h.unit))}${u}/h` : "–"}</td>
                             <td className="pr-3 tabular-nums">{deg(f.peakF) ?? "–"}</td>
                             <td className="pr-3 tabular-nums">{f.toPeak !== null ? formatDuration(f.toPeak) : "–"}</td>
