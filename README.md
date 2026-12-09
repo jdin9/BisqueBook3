@@ -114,7 +114,8 @@ Open http://localhost:3000. Emails sent locally (confirmation, password reset) a
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Apply the database setup in `supabase/migrations/`: either run `npx supabase link` then `npx supabase db push`, or paste each file into the SQL editor in order.
 3. **Authentication → URL Configuration**: set Site URL to your live address (e.g. `https://mudroom.4pottery.ca`) and add `https://<your address>/**` to Redirect URLs.
-4. **Project Settings → API**: copy the project URL and the publishable (or anon) key.
+4. **Authentication → Emails → Templates**: paste `supabase/templates/confirmation.html` into "Confirm sign up", `recovery.html` into "Reset password" and `email_change.html` into "Change email address". Their links go to `/auth/confirm`, a page with one button that uses the one-time code: links work in any browser (not only the one the email was asked from, e.g. the home-screen app vs. Safari), and email scanners that open links can't use them up
+5. **Project Settings → API**: copy the project URL and the publishable (or anon) key.
 
 ### 2. Vercel (hosting)
 

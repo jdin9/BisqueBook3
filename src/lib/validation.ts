@@ -29,3 +29,10 @@ export function studioCodeFromNext(next: string): string | null {
   const m = /^\/join\/([A-Z0-9]{8})$/.exec(next);
   return m ? m[1] : null;
 }
+
+const LINK_TYPES = ["recovery", "email", "signup", "invite", "magiclink", "email_change"] as const;
+
+/** The kinds of one-time link in the Mudroom's emails. */
+export function isLinkType(t: unknown): t is (typeof LINK_TYPES)[number] {
+  return typeof t === "string" && (LINK_TYPES as readonly string[]).includes(t);
+}

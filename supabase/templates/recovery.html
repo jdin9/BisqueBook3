@@ -19,7 +19,7 @@
         <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#0a0f0e;">Reset your password</h1>
         <p style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#3b4542;">Someone (hopefully you) asked to reset the password for your Mudroom account. Tap the button below to choose a new one.</p>
         <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:999px;background:#283e36;">
-          <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 26px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">Choose a new password</a>
+          <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next={{ .RedirectTo }}" style="display:inline-block;padding:12px 26px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">Choose a new password</a>
         </td></tr></table>
         <p style="margin:22px 0 0;font-size:14px;line-height:1.5;color:#5b6662;">If you didn't ask for this, you can ignore this email. Your password stays the same.</p>
       </td></tr>
