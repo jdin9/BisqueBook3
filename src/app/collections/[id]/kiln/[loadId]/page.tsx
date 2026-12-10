@@ -11,7 +11,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { PhotoField } from "@/components/projects/photo-field";
 import { FiringChart } from "@/components/studios/kiln-charts";
 import { SubmitButton } from "@/components/form-bits";
-import { type Unit, unitSign, CONE_RESULTS, EVENT_LABELS, FULLNESS, firingLog, formatDay, formatDuration, formatTime, fullnessLabel, studioKilns } from "@/lib/kilns";
+import { type Unit, unitSign, CONE_RESULTS, EVENT_LABELS, FULLNESS, firingLog, formatDay, formatDuration, formatTime, fullnessLabel, studioKilns, switchSettings } from "@/lib/kilns";
 import { deleteCone, deleteFiringPhoto, deleteLogEntry, setLoadKiln, setLoadStats } from "@/app/studios/kiln-actions";
 import { ConeForm, FiringPhotoForm, LogEntryForm } from "@/components/studios/firing-log-forms";
 
@@ -387,7 +387,8 @@ export default async function KilnLoadPage({ params, searchParams }: PageProps<"
             {loading && (
               <p className="text-sm text-muted">Logging the shut-off marks the load fired: the {load.firing_type === "bisque" ? "bisque" : "glaze"} firing goes on every piece&apos;s timeline.</p>
             )}
-            <LogEntryForm collectionId={c.id} loadId={load.id} switches={kiln?.switches ?? []} started={!!log.started} />
+            <LogEntryForm collectionId={c.id} loadId={load.id} switches={kiln?.switches ?? []} switchKind={kiln?.switch_kind ?? null}
+              settings={switchSettings(kiln)} started={!!log.started} />
           </section>
 
           {chart && (

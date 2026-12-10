@@ -48,13 +48,32 @@ export async function saveKiln(_prev: FormState, formData: FormData): Promise<Fo
   const controls = [...new Set(formData.getAll("controls").map(String))]
     .filter((c) => ["switches", "sitter", "timer", "controller", "other"].includes(c));
   fields.controls = controls.join("|");
-  const switches = text(formData, "switches", 300).split(",").map((s) => s.trim().slice(0, 30)).filter(Boolean).slice(0, 8);
+  const list = (key: string, each: number, max: number) =>
+    [...new Set(text(formData, key, 300).split(",").map((s) => s.trim().slice(0, each)).filter(Boolean))].slice(0, max);
+  const manual = controls.includes("switches");
+  const kindIn = String(formData.get("switch_kind") ?? "");
+  const switchKind = manual && (kindIn === "on_off" || kindIn === "dial") ? kindIn : null;
+  if (manual && !switchKind) return { error: "Say whether the kiln has on/off switches or dials.", fields };
+  let switches = manual ? list("switches", 30, 8) : [];
+  let dialSettings: string[] = [];
+  if (switchKind) {
+    const count = Number(formData.get("switch_count"));
+    if (!Number.isInteger(count) || count < 1 || count > 8) return { error: `Say how many ${switchKind === "dial" ? "dials" : "switches"} it has (1 to 8).`, fields };
+    const word = switchKind === "dial" ? "Dial" : "Switch";
+    switches = Array.from({ length: count }, (_, i) => switches[i] ?? (count === 1 ? word : `${word} ${i + 1}`));
+    if (switchKind === "dial") {
+      dialSettings = list("dial_settings", 20, 12).filter((s) => s.toLowerCase() !== "off");
+      if (!dialSettings.length) return { error: "List the dials' settings, like Low, Medium, High.", fields };
+    }
+  }
   const replaced = String(formData.get("elements_replaced_on") ?? "");
   const row = {
     name,
     kiln_type: KILN_TYPES.includes(kilnType) ? kilnType : null,
     controls,
     switches,
+    switch_kind: switchKind,
+    dial_settings: dialSettings,
     elements_replaced_on: /^\d{4}-\d{2}-\d{2}$/.test(replaced) ? replaced : null,
     notes: text(formData, "notes", 1000) || null,
     retired: formData.get("retired") === "on",

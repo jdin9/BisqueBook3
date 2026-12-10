@@ -3,7 +3,11 @@
 -- Not a migration: run it once in the Supabase SQL Editor of The Mudroom.
 -- It adds 33 fired kiln loads with their firing logs (267 entries) to
 -- the studio kilns named Evenheat and Paragon (in a studio an admin owns), and
--- notes the element and wiring repairs on each kiln.
+-- notes the element and wiring repairs on each kiln. It also sets up how each
+-- kiln's switches work, if that hasn't been done: four on/off switches on the
+-- Evenheat, one Low / Medium / High dial on the Paragon.
+--
+-- Run 20270114000000_kiln_switch_kinds.sql first.
 --
 -- Safe to run again: a firing is skipped when its kiln already has a fired
 -- load of the same kind on the same day, and a repair already in the kiln's
@@ -395,6 +399,20 @@ begin
     added := added + 1;
   end loop;
 
+  -- How each kiln's switches work, unless that's already been set up:
+  -- the Evenheat has four on/off switches, the Paragon one Low / Medium / High dial.
+  update public.studio_kilns sk
+  set switch_kind = case when sk.name ilike '%evenheat%' then 'on_off' else 'dial' end,
+      dial_settings = case when sk.name ilike '%evenheat%' then '{}'::text[] else array['Low', 'Medium', 'High'] end,
+      switches = case when cardinality(sk.switches) > 0 then sk.switches
+                      when sk.name ilike '%evenheat%' then array['Switch 1', 'Switch 2', 'Switch 3', 'Switch 4']
+                      else array['Dial'] end,
+      controls = case when 'switches' = any (sk.controls) then sk.controls else sk.controls || array['switches'] end
+  from public.collections c
+  where c.id = sk.collection_id and c.is_studio and sk.switch_kind is null
+    and (sk.name ilike '%evenheat%' or sk.name ilike '%paragon%')
+    and exists (select 1 from public.admins a where a.user_id = c.owner_id);
+
   -- Repairs go in the kiln's notes, oldest first.
   for r in select * from hist_repairs order by done_on loop
     line := to_char(r.done_on, 'Mon FMDD, YYYY') || ': ' || r.work;
@@ -415,7 +433,7 @@ $$;
 
 -- What's there now, per kiln.
 select sk.name as kiln, count(l.id) as fired_loads, min(l.fired_on) as first, max(l.fired_on) as last,
-  sk.elements_replaced_on, sk.notes
+  sk.switch_kind, sk.switches, sk.dial_settings, sk.elements_replaced_on, sk.notes
 from public.studio_kilns sk
 join public.collections c on c.id = sk.collection_id and c.is_studio
 left join public.kiln_loads l on l.kiln_id = sk.id and l.status = 'fired'

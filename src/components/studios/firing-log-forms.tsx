@@ -19,14 +19,12 @@ function counted(action: (prev: FormState, fd: FormData) => Promise<FormState>) 
 
 const KINDS = [
   ["start", "▶ Started"],
-  ["switch", "Switch"],
+  ["switch", "Switch / dial"],
   ["temperature", "🌡 Temperature"],
   ["vent", "Vent / peephole"],
   ["note", "Note"],
   ["shutoff", "■ Shut off"],
 ] as const;
-
-const SETTINGS = ["Off", "Low", "Medium", "High"];
 
 /** Sends the chosen local time as an exact time (the browser knows the time zone). */
 function withTime(action: (fd: FormData) => void) {
@@ -80,9 +78,13 @@ function TimeField({ dayOnly }: { dayOnly: boolean }) {
 }
 
 /** Add an entry to the firing log: quick on a phone, standing at the kiln. */
-export function LogEntryForm({ collectionId, loadId, switches, started }: {
-  collectionId: string; loadId: string; switches: string[]; started: boolean;
+export function LogEntryForm({ collectionId, loadId, switches, switchKind, settings, started }: {
+  collectionId: string; loadId: string; switches: string[];
+  /** on_off or dial; null for a kiln not set up that way, which also takes a typed setting. */
+  switchKind: "on_off" | "dial" | null; settings: string[]; started: boolean;
 }) {
+  const word = switchKind === "dial" ? "dial" : "switch";
+  const words = switchKind === "dial" ? "dials" : "switches";
   const [state, action] = useActionState(counted(addLogEntry), initial);
   const [kind, setKind] = useState<string>(started ? "temperature" : "start");
   const [setting, setSetting] = useState("");
@@ -106,11 +108,12 @@ export function LogEntryForm({ collectionId, loadId, switches, started }: {
 
       {kind === "switch" && (
         <div className="space-y-3">
-          {switches.length > 0 && (
+          {switches.length === 1 && <input type="hidden" name="switch_name" value={switches[0]} />}
+          {switches.length > 1 && (
             <div>
-              <label htmlFor="switch_name" className="field-label">Which switch</label>
+              <label htmlFor="switch_name" className="field-label">Which {word}</label>
               <select id="switch_name" name="switch_name" className="field-input max-w-xs">
-                <option value="All">All switches</option>
+                <option value="All">All {words}</option>
                 {switches.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
@@ -124,14 +127,18 @@ export function LogEntryForm({ collectionId, loadId, switches, started }: {
           <fieldset>
             <legend className="field-label">Set to</legend>
             <div className="flex flex-wrap items-center gap-2">
-              {SETTINGS.map((s) => (
+              {settings.map((s) => (
                 <button key={s} type="button" onClick={() => setSetting(s)} aria-pressed={setting === s}
                   className={`rounded-full border px-3 py-1.5 text-sm font-medium ${setting === s ? "border-brand bg-brand text-white" : "border-line"}`}>
                   {s}
                 </button>
               ))}
-              <input name="switch_setting" value={setting} onChange={(e) => setSetting(e.target.value)} maxLength={20}
-                aria-label="Setting" placeholder="or a number" className="field-input w-28" />
+              {switchKind ? (
+                <input type="hidden" name="switch_setting" value={setting} />
+              ) : (
+                <input name="switch_setting" value={setting} onChange={(e) => setSetting(e.target.value)} maxLength={20}
+                  aria-label="Setting" placeholder="or a number" className="field-input w-28" />
+              )}
             </div>
           </fieldset>
         </div>

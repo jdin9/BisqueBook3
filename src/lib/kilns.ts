@@ -6,7 +6,7 @@ export const KILN_TZ = "America/Toronto";
 
 /** How a kiln is controlled; a kiln can have several (e.g. switches and a sitter). */
 export const KILN_CONTROLS = {
-  switches: "Manual switches",
+  switches: "Manual switches or dials",
   sitter: "Kiln sitter",
   timer: "Backup timer",
   controller: "Digital controller",
@@ -22,6 +22,17 @@ export function fullnessLabel(n: number) {
 }
 
 export const SWITCH_SETTINGS = ["Off", "Low", "Medium", "High"] as const;
+
+/** How a manual kiln's switches work. */
+export const SWITCH_KINDS = { on_off: "On/off switches", dial: "Dials with settings" } as const;
+export type SwitchKind = keyof typeof SWITCH_KINDS;
+
+/** What a switch can be set to on this kiln, for the firing log. */
+export function switchSettings(k: Pick<StudioKiln, "switch_kind" | "dial_settings"> | null): string[] {
+  if (k?.switch_kind === "on_off") return ["On", "Off"];
+  if (k?.switch_kind === "dial" && k.dial_settings.length) return ["Off", ...k.dial_settings];
+  return [...SWITCH_SETTINGS];
+}
 
 export const CONE_RESULTS = {
   standing: "Standing (not reached)",
@@ -49,12 +60,14 @@ export type StudioKiln = {
   kiln_type: string | null;
   controls: KilnControl[];
   switches: string[];
+  switch_kind: SwitchKind | null;
+  dial_settings: string[];
   elements_replaced_on: string | null;
   notes: string | null;
   retired: boolean;
 };
 
-const KILN = "id, collection_id, name, kiln_type, controls, switches, elements_replaced_on, notes, retired";
+const KILN = "id, collection_id, name, kiln_type, controls, switches, switch_kind, dial_settings, elements_replaced_on, notes, retired";
 
 export async function studioKilns(collectionId: string): Promise<StudioKiln[]> {
   const supabase = await createClient();
@@ -85,11 +98,14 @@ export async function kilnFiringCounts(kilns: StudioKiln[]): Promise<Record<stri
   return out;
 }
 
-export function kilnSummary(k: Pick<StudioKiln, "kiln_type" | "controls" | "switches">) {
+export function kilnSummary(k: Pick<StudioKiln, "kiln_type" | "controls" | "switches" | "switch_kind" | "dial_settings">) {
+  const n = k.switches.length;
+  const what = k.switch_kind === "dial" ? (n === 1 ? "dial" : "dials") : k.switch_kind === "on_off" ? (n === 1 ? "on/off switch" : "on/off switches") : "switches";
   return [
     k.kiln_type && `${k.kiln_type.charAt(0).toUpperCase()}${k.kiln_type.slice(1)}`,
     k.controls.map((c) => KILN_CONTROLS[c]).join(" + "),
-    k.switches.length ? `switches: ${k.switches.join(", ")}` : null,
+    n ? (k.switch_kind ? `${n} ${what}: ${k.switches.join(", ")}` : `switches: ${k.switches.join(", ")}`) : null,
+    k.switch_kind === "dial" && k.dial_settings.length ? `settings: ${k.dial_settings.join(", ")}` : null,
   ].filter(Boolean).join(" · ");
 }
 
