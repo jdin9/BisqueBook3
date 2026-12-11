@@ -1,0 +1,79 @@
+/*
+  The Mudroom by 4 Pottery: drop-in for a Tailwind CSS v4 app.
+  This is the same setup the Mudroom uses (src/app/globals.css).
+  Replace your app's globals.css with this, or merge it in.
+
+  Fonts: --font-assistant and --font-merriweather-sans are set by next/font
+  (see README "Fonts"). Outside Next.js, load the Google Fonts link from
+  the README and the fallbacks below take over.
+*/
+@import "tailwindcss";
+
+:root {
+  --background: #f6f5f0;
+  --surface: #ffffff;
+  --foreground: #0a0f0e;
+  --muted: #5b6662;
+  --line: #e1e5e1;
+  --brand: #283e36;
+  --brand-dark: #1a3a2c;
+  --brand-hover: #347f66;
+  --brand-soft: #e4eee9;
+  --gold: #c5b675;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-gold: var(--gold);
+  --font-sans: var(--font-assistant, "Assistant"), system-ui, sans-serif;
+  --font-display: var(--font-merriweather-sans, "Merriweather Sans"), system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@layer components {
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20;
+  }
+  .field-hint {
+    @apply mt-1 text-xs text-muted;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-foreground/70 bg-transparent px-5 py-2.5 font-semibold transition hover:border-brand-hover hover:text-brand-hover disabled:opacity-60;
+  }
+  /* Tap-to-select chips: a radio/checkbox input.peer followed by .chip-body */
+  .chip {
+    @apply cursor-pointer select-none;
+  }
+  .chip-body {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm transition peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:text-brand-dark peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30;
+  }
+  .chip-body::before {
+    content: "";
+    @apply hidden;
+  }
+  .peer:checked + .chip-body::before {
+    content: "✓";
+    @apply inline;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+  }
+}
