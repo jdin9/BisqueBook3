@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
   const { data: code, error } = await supabase.rpc("create_login_handoff", { p_app: app, p_state: state });
   if (error || typeof code !== "string") {
-    return NextResponse.redirect(`${back}/auth/failed`);
+    return NextResponse.redirect(`${back}/auth/failed?why=handoff`);
   }
   const res = NextResponse.redirect(`${back}/auth/callback?code=${encodeURIComponent(code)}&next=${encodeURIComponent(next)}`);
   res.headers.set("Cache-Control", "no-store");
